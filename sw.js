@@ -1,5 +1,5 @@
 // Offline cache: the page is fetched fresh when online; pictures and voice clips are kept once downloaded.
-const V="hk-bbc3963a";
+const V="hk-84838086";
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(["./","manifest.json","icon.png"])));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener("fetch",e=>{
