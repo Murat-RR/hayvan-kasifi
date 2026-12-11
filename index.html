@@ -50,7 +50,7 @@ h1{font-family:var(--font-display);font-weight:800;margin:0;line-height:1;text-w
 .corner{position:absolute;top:calc(18px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));width:64px;height:64px;font-size:30px;opacity:.7}
 
 /* home */
-.worlds{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.worlds{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}
 .world{border-radius:40px;padding:22px;display:flex;flex-direction:column;gap:16px;text-align:center;overflow:hidden;position:relative}
 .world .pics{flex:1;min-height:0;position:relative}
 .world .pics img{position:absolute;width:62%;aspect-ratio:4/3;object-fit:cover;border-radius:24px;border:6px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.18)}
@@ -146,6 +146,43 @@ h1{font-family:var(--font-display);font-weight:800;margin:0;line-height:1;text-w
 @keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 body.dino .photo,body.dino .cue .frame,body.dino .opt{background:#fff}
 .world.dinow .pics img{object-fit:contain;background:#fff}
+
+/* growing hole */
+.world.holew{background:#d9ecc8}
+.holeart{flex:1;min-height:0;position:relative}
+.holeart .hl{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#000 55%,#2a1c40 75%,#3a2a52 76%)}
+.holeart span{position:absolute;font-size:clamp(40px,5vw,70px)}
+.hole-screen{position:fixed;inset:0;background:#5d9b4a;touch-action:none}
+.hole-screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+.hud-top>*{pointer-events:auto}
+.mission{background:var(--card);border-radius:28px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px;padding:10px 22px}
+.mission .mi{font-size:50px;line-height:1}
+.mission .dots{display:flex;gap:10px}
+.mission i{width:30px;height:30px;border-radius:50%;background:var(--ground2);transition:transform .2s}
+.mission i.on{background:var(--ok);transform:scale(1.2)}
+.timer{--p:100%;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--p),var(--card) 0);box-shadow:var(--shadow);font-family:var(--font-display);font-size:30px;font-weight:800}
+.timer span{width:74px;height:74px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.timer.free{background:var(--card);font-size:44px}
+.sizebar{position:absolute;left:max(40px,env(safe-area-inset-left,0px));right:max(40px,env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));height:70px;pointer-events:none}
+.sizebar .track{position:absolute;left:0;right:0;top:44px;height:18px;border-radius:9px;background:rgba(255,255,255,.55);overflow:hidden}
+.sizebar .fill{height:100%;width:0;background:linear-gradient(90deg,#3a2a52,#7b5cc4);border-radius:9px;transition:width .3s}
+.tier{position:absolute;top:0;font-size:40px;line-height:1;filter:grayscale(1);opacity:.5;transition:filter .3s,opacity .3s}
+.tier.on{filter:none;opacity:1}
+.tier.pulse{animation:pulse .5s 3}
+.toast{position:absolute;right:max(20px,env(safe-area-inset-right,0px));top:130px;background:var(--card);border-radius:22px;box-shadow:var(--shadow);font-size:40px;padding:8px 18px;animation:popin .4s cubic-bezier(.3,1.8,.5,1) both}
+.modes{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.mode{border-radius:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.mode .big{font-size:clamp(110px,14vw,180px);line-height:1}
+.mode .rec{font-size:44px}
+.bigeat{font-size:clamp(110px,14vw,170px);line-height:1;position:relative}
+.bigeat span{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.55)}
+.badge-won,.newtoys{font-size:52px;line-height:1.2;background:var(--card);border-radius:28px;padding:8px 24px;box-shadow:var(--shadow)}
+.newtoys{font-size:40px;max-width:90vw}
+.tile.toy{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tile.toy .te{font-size:84px;line-height:1.1}
+.tile.pulse{animation:pulse .5s}
+@media (orientation:portrait){.modes{grid-template-columns:1fr}}
 @media (orientation:portrait){
   .learn{grid-template-columns:1fr;grid-template-rows:1fr auto}
   .worlds{grid-template-columns:1fr}
@@ -302,7 +339,7 @@ function save(){store.set("hk_profiles",profiles)}
 
 // ---------- speech ----------
 const TTS={ok:"speechSynthesis" in window,voice:null};
-function pickVoice(){if(!TTS.ok)return;const vs=speechSynthesis.getVoices().filter(v=>/^tr/i.test(v.lang));TTS.voice=vs.find(v=>/premium|enhanced|geliştirilmiş/i.test(v.name))||vs.find(v=>/yelda/i.test(v.name))||vs[0]||null}
+function pickVoice(){if(!TTS.ok)return;const en=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));TTS.en=en.find(v=>/samantha/i.test(v.name))||en.find(v=>/en-US/i.test(v.lang))||en[0]||null;const vs=speechSynthesis.getVoices().filter(v=>/^tr/i.test(v.lang));TTS.voice=vs.find(v=>/premium|enhanced|geliştirilmiş/i.test(v.name))||vs.find(v=>/yelda/i.test(v.name))||vs[0]||null}
 if(TTS.ok){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
 // Recorded voice clips (voice/<hash>.mp3) are used when present; otherwise the device's Turkish voice.
 const VOICE=window.VOICE||{};
@@ -319,20 +356,21 @@ function unlockAudio(){
   try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();const b=AC.createBuffer(1,1,22050),n=AC.createBufferSource();n.buffer=b;n.connect(AC.destination);n.start(0)}catch(e){}
   try{if(TTS.ok){pickVoice();speechSynthesis.resume();const u=new SpeechSynthesisUtterance(" ");u.volume=0;u.lang="tr-TR";speechSynthesis.speak(u)}}catch(e){}
 }
+let speaking=false;
 function say(parts,done){
-  hush();const my=tok;let i=0;
+  hush();const my=tok;let i=0;speaking=true;
   const next=()=>{
     if(my!==tok)return;
-    if(i>=parts.length){done&&done();return}
+    if(i>=parts.length){speaking=false;done&&done();return}
     const p=typeof parts[i]==="string"?{t:parts[i]}:parts[i];i++;
     p.on&&p.on();
     let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(fb);p.off&&p.off();if(my===tok)setTimeout(next,220)};
     let fb=setTimeout(end,2600+p.t.length*110);
-    const c=clip(p.t);
+    const c=p.lang?null:clip(p.t);
     if(c){c.then(buf=>{if(my!==tok||fin)return;if(!buf){speak();return}clearTimeout(fb);fb=setTimeout(end,buf.duration*1000+1500);
         if(AC.state==="suspended")AC.resume();src=AC.createBufferSource();src.buffer=buf;src.connect(AC.destination);src.onended=end;src.start()});return}
     speak();
-    function speak(){if(TTS.ok){const u=new SpeechSynthesisUtterance(p.t);u.lang="tr-TR";if(TTS.voice)u.voice=TTS.voice;u.rate=.95;u.pitch=1;u.onend=end;u.onerror=end;try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}}}
+    function speak(){if(TTS.ok){const u=new SpeechSynthesisUtterance(p.t);u.lang=p.lang||"tr-TR";const vv=p.lang?TTS.en:TTS.voice;if(vv)u.voice=vv;u.rate=.95;u.pitch=1;u.onend=end;u.onerror=end;try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}}}
   };
   next();
 }
@@ -352,7 +390,8 @@ function burst(el){const r=el.getBoundingClientRect();for(let k=0;k<16;k++){cons
 // ---------- render helpers ----------
 const app=document.getElementById("app");
 let handlers={};
-function view(html,h){hush();handlers=h||{};app.innerHTML=html;app.querySelectorAll("img").forEach(im=>im.addEventListener("error",()=>{im.replaceWith(Object.assign(document.createElement("div"),{textContent:"🐾",style:"font-size:80px;display:grid;place-items:center;height:100%"}))}))}
+let onLeave=null;
+function view(html,h){hush();speaking=false;if(onLeave){const f=onLeave;onLeave=null;f()}handlers=h||{};app.innerHTML=html;app.querySelectorAll("img").forEach(im=>im.addEventListener("error",()=>{im.replaceWith(Object.assign(document.createElement("div"),{textContent:"🐾",style:"font-size:80px;display:grid;place-items:center;height:100%"}))}))}
 app.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const f=handlers[b.dataset.a];f&&f(b.dataset.v,b,e)});
 const homeBtn=`<button class="btn icon" data-a="home" aria-label="Ana ekran">🏠</button>`;
 const sayBtn=`<button class="btn icon" data-a="again" aria-label="Tekrar dinle">🔊</button>`;
@@ -376,9 +415,9 @@ function home(greet){
   view(`<div class="screen">
     <div class="bar"><div class="grow"></div>
       <button class="btn icon" data-a="album" aria-label="Albüm">📖</button>${sayBtn}</div>
-    <div class="worlds">${card("a","anim","🐾 🦁")}${card("d","dinow","🦖 🦕")}</div></div>`,
-  {go(w){sfx("ok");round(w)},album:()=>album("a"),again:()=>say(["Ne oynamak istersin? Hayvanlar mı, dinozorlar mı?"])});
-  if(greet)say(["Merhaba kâşif! Hayvanlar mı, dinozorlar mı?"]);
+    <div class="worlds">${card("a","anim","🐾 🦁")}${card("d","dinow","🦖 🦕")}${holeCard()}</div></div>`,
+  {go(w){sfx("ok");if(w==="h")holeMenu();else round(w)},album:()=>album("a"),again:()=>say(["Ne oynamak istersin? Hayvanlar mı, dinozorlar mı, yoksa büyüyen delik mi?"])});
+  if(greet)say(["Merhaba kâşif! Ne oynamak istersin?"]);
 }
 
 // ---------- learn card ----------
@@ -518,16 +557,24 @@ function confirmHome(){home()}
 // ---------- album ----------
 function album(w){
   document.body.classList.toggle("dino",w==="d");
-  const P=prof(),L=WORLDS[w].list;
-  const tiles=L.map(c=>P.seen[w].includes(c.id)
+  const P=prof();holeStats();
+  const tabs=`<div class="tabs">${[["a","🐾"],["d","🦖"],["t","🧸"]].map(([k,i])=>`<button class="btn tab ${w===k?"sel":""}" data-a="tab" data-v="${k}">${i}</button>`).join("")}</div>`;
+  if(w==="t"){ // collection: everything swallowed in the hole game
+    const got=P.got.t;
+    const tiles=HOLE_ITEMS.map(k=>got.includes(k.e)?`<button class="btn tile toy" data-a="toy" data-v="${k.e}"><span class="te">${k.e}</span><b>${esc(k.tr)}</b></button>`:`<div class="tile locked" aria-hidden="true">?</div>`).join("");
+    view(`<div class="screen"><div class="bar">${homeBtn}<div class="grow" style="justify-content:flex-start">${tabs}</div><span class="count">${got.length} / ${HOLE_ITEMS.length}</span></div><div class="grid">${tiles}</div></div>`,
+    {home:()=>home(),tab:v=>album(v),toy(e,el){const k=HOLE_ITEMS.find(x=>x.e===e);el.classList.add("pulse");setTimeout(()=>el.classList.remove("pulse"),500);say([(k.say||k.tr)+"!",{t:k.en+"!",lang:"en-US"}])}});
+    if(!got.length)say(["Büyüyen delikte yuttuğun her şey burada birikecek!"]);
+    return}
+  const L=WORLDS[w].list,has=id=>P.seen[w].includes(id)||P.got[w].includes(id),n=L.filter(c=>has(c.id)).length;
+  const tiles=L.map(c=>has(c.id)
     ?`<button class="btn tile" data-a="open" data-v="${c.id}"><div class="tp">${pic(img(c),'loading="lazy"')}</div><b>${esc(c.name)}</b>${P.stars[c.id]?`<span class="st">${"⭐".repeat(Math.min(3,P.stars[c.id]))}</span>`:""}</button>`
     :`<div class="tile locked" aria-hidden="true">?</div>`).join("");
-  view(`<div class="screen"><div class="bar">${homeBtn}<div class="grow" style="justify-content:flex-start"><div class="tabs">
-      <button class="btn tab ${w==="a"?"sel":""}" data-a="tab" data-v="a">🐾</button><button class="btn tab ${w==="d"?"sel":""}" data-a="tab" data-v="d">🦖</button></div></div>
-      <span class="count">${P.seen[w].length} / ${L.length}</span></div>
+  view(`<div class="screen"><div class="bar">${homeBtn}<div class="grow" style="justify-content:flex-start">${tabs}</div>
+      <span class="count">${n} / ${L.length}</span></div>
     <div class="grid">${tiles}</div></div>`,
-  {home:()=>home(),tab:v=>album(v),open(id){const c=BYID[id];learnCard(c,{onBack:()=>album(w),onNext:()=>{const list=L.filter(x=>P.seen[w].includes(x.id));const k=list.indexOf(c);handlers.open(list[(k+1)%list.length].id)}})}});
-  if(!P.seen[w].length)say(["Albümün henüz boş. Oynadıkça kartlar burada birikecek!"]);
+  {home:()=>home(),tab:v=>album(v),open(id){const c=BYID[id];learnCard(c,{onBack:()=>album(w),onNext:()=>{const list=L.filter(x=>has(x.id));const k=list.indexOf(c);handlers.open(list[(k+1)%list.length].id)}})}});
+  if(!n)say(["Albümün henüz boş. Oynadıkça kartlar burada birikecek!"]);
 }
 
 // ---------- parent corner ----------
@@ -560,8 +607,242 @@ function allLines(){
     if(d){L.add(`${N} bir dinozor mu?`);L.add(`Bu ${N} iskeleti.`);L.add(c.dino?`${N} bir dinozor.`:`${N} dinozor değil. ${c.fact.replace(/ ?Dinozor değildir!/,"")}`)}
     else{L.add(`${N} nerede yaşar?`);L.add(S.hab(c));if(c.act){L.add(`${N} ne zaman uyanık? Gece mi, gündüz mü?`);L.add(S.act(c))}}
   });
+  if(typeof HOLE_ITEMS!=="undefined"){
+    ["Süresiz mi oynamak istersin, süreli mi?","İki dakikan var! Ne kadar büyüyebilirsin?","Deliği parmağınla gezdir. Küçük şeyleri yut ve büyü!","Görev tamam! Rozet kazandın!",
+     "Bu çok büyük! Önce küçük şeyleri yutup büyü!","On saniye kaldı!","Vay be! En büyük dinozoru da yuttun!","Yeni kartlar defterine eklendi!","Süre bitti!","Yeni rekor!","Bir daha oynayalım mı?",
+     "Büyüyen delikte yuttuğun her şey burada birikecek!","Merhaba kâşif! Ne oynamak istersin?","Ne oynamak istersin? Hayvanlar mı, dinozorlar mı, yoksa büyüyen delik mi?",
+     ...COUNT_WORDS,...HOLE_MISSIONS.map(m=>m.say),...HOLE_TIERS.filter(t=>t.say).map(t=>t.say),
+     ...HOLE_ITEMS.flatMap(k=>[(k.say||k.tr)+"!",`En büyük ${k.say||k.tr} yuttun!`])].forEach(t=>L.add(t));
+  }
   return [...L];
 }
+// ================= BÜYÜYEN DELİK =================
+// Top-down park; a hole follows the finger, swallows anything smaller than itself and grows.
+// r = radius in world units, c = tags used by missions.
+const HOLE_ITEMS=[
+ {e:"🍓",r:13,n:10,tr:"Çilek",en:"Strawberry",c:["meyve","kirmizi"]},
+ {e:"🍒",r:13,n:8,tr:"Kiraz",en:"Cherry",c:["meyve","kirmizi"]},
+ {e:"🍎",r:15,n:10,tr:"Elma",en:"Apple",c:["meyve","kirmizi"]},
+ {e:"🍌",r:15,n:8,tr:"Muz",en:"Banana",c:["meyve"]},
+ {e:"🍊",r:15,n:8,tr:"Portakal",en:"Orange",c:["meyve"]},
+ {e:"🍇",r:15,n:8,tr:"Üzüm",en:"Grapes",c:["meyve"]},
+ {e:"⚽",r:14,n:10,tr:"Top",en:"Ball",c:["oyuncak"]},
+ {e:"🧸",r:16,n:8,tr:"Oyuncak ayı",en:"Teddy bear",c:["oyuncak"]},
+ {e:"🧱",r:14,n:10,tr:"Lego",en:"Brick",c:["oyuncak","kirmizi"]},
+ {e:"🥚",r:14,n:10,tr:"Dinozor yumurtası",en:"Egg",c:["yumurta"]},
+ {e:"🦴",r:16,n:10,tr:"Fosil",en:"Fossil",c:["fosil"]},
+ {e:"🐁",r:13,n:6,tr:"Fare",en:"Mouse",c:["hayvan"]},
+ {e:"🐇",r:16,n:6,tr:"Tavşan",en:"Rabbit",c:["hayvan"]},
+ {e:"🐿️",r:15,n:6,tr:"Sincap",en:"Squirrel",c:["hayvan"]},
+ {e:"🦔",r:15,n:5,tr:"Kirpi",en:"Hedgehog",c:["hayvan"]},
+ {e:"🍉",r:26,n:6,tr:"Karpuz",en:"Watermelon",c:["meyve"]},
+ {e:"🛹",r:26,n:6,tr:"Kaykay",en:"Skateboard",c:["tasit"]},
+ {e:"🛴",r:27,n:6,tr:"Scooter",en:"Scooter",c:["tasit"]},
+ {e:"🚲",r:30,n:7,tr:"Bisiklet",en:"Bike",c:["tasit"]},
+ {e:"🐢",r:24,n:5,tr:"Kaplumbağa",en:"Turtle",c:["hayvan"]},
+ {e:"🐧",r:28,n:4,tr:"Penguen",en:"Penguin",c:["hayvan"],card:["a","penguen"]},
+ {e:"🦩",r:30,n:4,tr:"Flamingo",en:"Flamingo",c:["hayvan"],card:["a","flamingo"]},
+ {e:"🦥",r:28,n:3,tr:"Tembel hayvan",en:"Sloth",c:["hayvan"],card:["a","tembel"]},
+ {e:"🏍️",r:40,n:4,tr:"Motosiklet",en:"Motorcycle",c:["tasit"]},
+ {e:"🚗",r:46,n:5,tr:"Araba",en:"Car",c:["tasit","kirmizi"]},
+ {e:"🚕",r:46,n:4,tr:"Taksi",en:"Taxi",c:["tasit"]},
+ {e:"🚓",r:46,n:5,tr:"Polis arabası",en:"Police car",c:["tasit","polis"]},
+ {e:"🚑",r:48,n:3,tr:"Ambulans",en:"Ambulance",c:["tasit"]},
+ {e:"🌳",r:50,n:7,tr:"Ağaç",en:"Tree",c:[]},
+ {e:"🐆",r:44,n:4,tr:"Leopar",en:"Leopard",c:["hayvan","kedi"],card:["a","leopar"]},
+ {e:"🐊",r:50,n:3,tr:"Timsah",en:"Crocodile",c:["hayvan"],card:["a","timsah"]},
+ {e:"🦘",r:46,n:3,tr:"Kanguru",en:"Kangaroo",c:["hayvan"],card:["a","kanguru"]},
+ {e:"🦍",r:48,n:3,tr:"Goril",en:"Gorilla",c:["hayvan"],card:["a","goril"]},
+ {e:"🦧",r:44,n:3,tr:"Orangutan",en:"Orangutan",c:["hayvan"],card:["a","orangutan"]},
+ {e:"🚜",r:62,n:3,tr:"Traktör",en:"Tractor",c:["tasit"]},
+ {e:"🚒",r:72,n:2,tr:"İtfaiye",en:"Fire truck",c:["tasit","kirmizi"]},
+ {e:"🚌",r:76,n:2,tr:"Otobüs",en:"Bus",c:["tasit"]},
+ {e:"🚁",r:70,n:2,tr:"Helikopter",en:"Helicopter",c:["tasit"]},
+ {e:"🐅",r:64,n:3,tr:"Kaplan",en:"Tiger",c:["hayvan","kedi"],card:["a","kaplan"]},
+ {e:"🦓",r:66,n:3,tr:"Zebra",en:"Zebra",c:["hayvan"],card:["a","zebra"]},
+ {e:"🐪",r:72,n:2,tr:"Deve",en:"Camel",c:["hayvan"],card:["a","deve"]},
+ {e:"🦛",r:78,n:2,tr:"Su aygırı",en:"Hippo",c:["hayvan"],card:["a","suaygiri"]},
+ {e:"🦏",r:76,n:2,tr:"Gergedan",en:"Rhino",c:["hayvan"],card:["a","gergedan"]},
+ {e:"🏠",r:95,n:3,tr:"Ev",en:"House",c:[]},
+ {e:"⛺",r:90,n:2,tr:"Çadır",en:"Tent",c:[]},
+ {e:"🦒",r:100,n:2,tr:"Zürafa",en:"Giraffe",c:["hayvan"],card:["a","zurafa"]},
+ {e:"🐘",r:105,n:2,tr:"Fil",en:"Elephant",c:["hayvan"],card:["a","fil"]},
+ {e:"🦣",r:108,n:1,tr:"Mamut",en:"Mammoth",c:["hayvan"]},
+ {e:"🏰",r:140,n:1,tr:"Kale",en:"Castle",c:[]},
+ {e:"🚀",r:145,n:1,tr:"Roket",en:"Rocket",c:["tasit"]},
+ {e:"🦖",r:150,n:2,tr:"T-Rex",say:"Ti Reks",en:"T-Rex",c:["hayvan","dino"],card:["d","trex"]},
+ {e:"🦕",r:190,n:1,tr:"Argentinosaurus",say:"Arjantinosorus",en:"Argentinosaurus",c:["hayvan","dino"],card:["d","argentinosaurus"],boss:true},
+];
+// size bar steps; "unlocked" once the hole can swallow r
+const HOLE_TIERS=[{e:"🍓",r:16},{e:"🚲",r:30,say:"Artık bisikletleri ve penguenleri yutabilirsin!"},{e:"🐆",r:50,say:"Artık arabaları ve leoparları yutabilirsin!"},
+  {e:"🐅",r:78,say:"Artık kaplanları ve otobüsleri yutabilirsin!"},{e:"🐘",r:108,say:"Artık filleri ve zürafaları yutabilirsin!"},{e:"🦖",r:150,say:"Artık T-Rex'i yutabilirsin!"},
+  {e:"🦕",r:190,say:"Artık en büyük dinozoru yutabilirsin! Arjantinosorus'u bul!"}];
+const HOLE_MISSIONS=[
+ {tag:"polis",n:3,icon:"🚓",say:"Görev: üç polis arabası yut!"},
+ {tag:"kedi",n:2,icon:"🐅",say:"Görev: iki büyük kedi yut! Leopar ya da kaplan!"},
+ {tag:"meyve",n:6,icon:"🍎",say:"Görev: altı meyve yut!"},
+ {tag:"kirmizi",n:5,icon:"🔴",say:"Görev: beş kırmızı şey yut!"},
+ {tag:"yumurta",n:4,icon:"🥚",say:"Görev: dört dinozor yumurtası bul!"},
+ {tag:"fosil",n:4,icon:"🦴",say:"Görev: dört fosil bul!"},
+ {tag:"hayvan",n:6,icon:"🐾",say:"Görev: altı hayvan yut!"},
+];
+const COUNT_WORDS=["Bir!","İki!","Üç!","Dört!","Beş!","Altı!"];
+const HOLE_W=2600,HOLE_H=1950,HOLE_TIME=120,EAT=.92,GROW=.13;
+
+function holeStats(){const P=prof();P.hole=P.hole||{best:0,badges:0};P.got=P.got||{a:[],d:[],t:[]};return P.hole}
+function holeCard(){const H=holeStats();
+  return `<button class="btn world holew" data-a="go" data-v="h"><div class="holeart"><div class="hl"></div><span style="left:18%;top:20%">🍓</span><span style="left:66%;top:14%">🚗</span><span style="left:72%;top:62%">🦖</span><span style="left:14%;top:64%">🦴</span></div>
+    <div class="label">🕳️</div><div class="count">🏅 ${H.badges}</div></button>`}
+function holeMenu(){
+  const H=holeStats(),bt=HOLE_TIERS.filter(t=>t.r<=H.best*EAT+.01).pop();
+  view(`<div class="screen"><div class="bar">${homeBtn}<div class="grow"></div>${sayBtn}</div>
+    <div class="modes"><button class="btn mode" data-a="play" data-v="free"><span class="big">♾️</span></button>
+      <button class="btn mode" data-a="play" data-v="timed"><span class="big">⏱️</span>${bt?`<span class="rec">🏆 ${bt.e}</span>`:""}</button></div></div>`,
+  {home:()=>home(),play:m=>{sfx("ok");holeGame(m==="timed")},again:ask});
+  function ask(){say(["Süresiz mi oynamak istersin, süreli mi?"])}
+  ask();
+}
+
+function holeGame(timed){
+  const P=prof(),H=holeStats();
+  const mission=rnd(HOLE_MISSIONS);
+  view(`<div class="hole-screen"><canvas id="hc"></canvas>
+    <div class="hud-top"><button class="btn icon" data-a="home" aria-label="Ana ekran">🏠</button>
+      <div class="mission"><span class="mi">${mission.icon}</span><span class="dots">${"<i></i>".repeat(mission.n)}</span></div>
+      ${timed?`<div class="timer"><span>${HOLE_TIME}</span></div>`:`<div class="timer free">♾️</div>`}</div>
+    <div class="sizebar"><div class="track"><div class="fill"></div></div>${HOLE_TIERS.map(t=>`<span class="tier">${t.e}</span>`).join("")}</div></div>`,
+  {home:()=>holeMenu()});
+  const cv=app.querySelector("#hc"),ctx=cv.getContext("2d");
+  const fillEl=app.querySelector(".sizebar .fill"),tierEls=[...app.querySelectorAll(".tier")],dotEls=[...app.querySelectorAll(".mission i")],timerEl=app.querySelector(".timer");
+  let dpr=1,cw=0,ch=0;
+  function resize(){dpr=Math.min(2,window.devicePixelRatio||1);cw=cv.clientWidth;ch=cv.clientHeight;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
+  resize();window.addEventListener("resize",resize);
+
+  // --- sprites: each emoji drawn once into a small canvas (with its shadow), then only copied ---
+  const sprites={};
+  function sprite(e,r){const key=e+r;if(sprites[key])return sprites[key];
+    const px=r<40?128:r<100?220:320,c=document.createElement("canvas");c.width=c.height=px;const g=c.getContext("2d");
+    g.fillStyle="rgba(20,60,30,.22)";g.beginPath();g.ellipse(px/2,px*.8,px*.34,px*.1,0,0,7);g.fill();
+    g.fillStyle="#000";g.font=`${Math.round(px*.78)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(e,px/2,px*.47);
+    return sprites[key]=c}
+
+  // --- world ---
+  const items=[];
+  const place=(k,r,x,y)=>items.push({k,r,x,y,alive:true,eat:0,wob:0});
+  const free=(x,y,r)=>items.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+r+8)&&Math.hypot(x-HOLE_W/2,y-HOLE_H/2)>r+90;
+  const kinds=HOLE_ITEMS.slice().sort((a,b)=>b.r-a.r);
+  const boss=HOLE_ITEMS.find(k=>k.boss);
+  const corner=rnd([[.12,.14],[.88,.14],[.12,.86],[.88,.86]]);place(boss,boss.r,HOLE_W*corner[0],HOLE_H*corner[1]);
+  kinds.forEach(k=>{if(k.boss)return;let n=k.n+(k.c.includes(mission.tag)?2:0);
+    for(let i=0;i<n;i++){for(let t=0;t<40;t++){const x=k.r+20+Math.random()*(HOLE_W-2*k.r-40),y=k.r+20+Math.random()*(HOLE_H-2*k.r-40);if(free(x,y,k.r)){place(k,k.r,x,y);break}}}});
+  items.forEach(o=>sprite(o.k.e,o.k.r));
+
+  // --- state ---
+  const hole={x:HOLE_W/2,y:HOLE_H/2,R:28,Rd:28};
+  let scale=cw/750,camX=hole.x,camY=hole.y,finger=null,last=performance.now(),raf=0,over=false;
+  const fresh=[];
+  function toast(e){const t=document.createElement("div");t.className="toast";t.innerHTML=`📖 <span>${e}</span>`;app.querySelector(".hole-screen").appendChild(t);setTimeout(()=>t.remove(),2200)}
+  let tierIdx=0,got=0,said=new Set(),nextName=0,nextBoing=0,toldBig=false,biggest=HOLE_ITEMS[0],timeLeft=HOLE_TIME,lastSec=HOLE_TIME;
+  const toWorld=(sx,sy)=>({x:camX+(sx-cw/2)/scale,y:camY+(sy-ch/2)/scale});
+
+  // --- finger: the hole slides toward wherever the finger is; lifting the finger stops it ---
+  const pt=e=>{const b=cv.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top}};
+  cv.addEventListener("pointerdown",e=>{finger=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+  cv.addEventListener("pointermove",e=>{if(finger)finger=pt(e)});
+  const lift=()=>{finger=null};cv.addEventListener("pointerup",lift);cv.addEventListener("pointercancel",lift);
+
+  function swallow(o,now){
+    o.alive=false;o.eat=now;o.ox=o.x;o.oy=o.y;o.rot=(Math.random()<.5?-1:1)*(2+Math.random()*3);
+    hole.R=Math.sqrt(hole.R*hole.R+GROW*o.r*o.r);
+    if(o.r>biggest.r)biggest=o.k;
+    if(!P.got.t.includes(o.k.e)){P.got.t.push(o.k.e);fresh.push(o.k.e)}
+    if(o.k.card){const [w,id]=o.k.card;if(!P.got[w].includes(id)&&!P.seen[w].includes(id)){P.got[w].push(id);toast(o.k.e)}}
+    let spoke=false;
+    if(o.k.c.includes(mission.tag)&&got<mission.n){got++;dotEls[got-1].classList.add("on");sfx("ok");
+      if(got===mission.n){siren();H.badges++;save();say([COUNT_WORDS[got-1],"Görev tamam! Rozet kazandın!"]);burst(app.querySelector(".mission"))}
+      else say([COUNT_WORDS[got-1]]);spoke=true}
+    else if(!said.has(o.k.e)&&!speaking&&now>nextName){said.add(o.k.e);nextName=now+1600;say([(o.k.say||o.k.tr)+"!",{t:o.k.en+"!",lang:"en-US"}]);spoke=true}
+    else if(!spoke)pop(o.r);
+    if(o.k.boss)setTimeout(()=>end(true),700);
+  }
+  function pop(r){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+    o.type="sine";o.frequency.setValueAtTime(Math.max(140,700-r*3),t);o.frequency.exponentialRampToValueAtTime(90,t+.18);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.22)}catch(_){}}
+  function siren(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type="triangle";
+    for(let i=0;i<4;i++){o.frequency.setValueAtTime(660,t+i*.3);o.frequency.linearRampToValueAtTime(880,t+i*.3+.15)}g.gain.setValueAtTime(.12,t);g.gain.linearRampToValueAtTime(.001,t+1.25);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+1.3)}catch(_){}}
+
+  function update(dt,now){
+    // camera zooms out as the hole grows
+    const target=cw/Math.min(Math.max(hole.R*15,750),HOLE_W*1.05);scale+=(target-scale)*Math.min(1,dt*2);
+    if(finger){const w=toWorld(finger.x,finger.y),dx=w.x-hole.x,dy=w.y-hole.y,d=Math.hypot(dx,dy);
+      if(d>2){const max=620/scale,sp=Math.min(max,d*5);const st=Math.min(d,sp*dt);hole.x+=dx/d*st;hole.y+=dy/d*st}}
+    hole.x=Math.max(hole.R*.5,Math.min(HOLE_W-hole.R*.5,hole.x));hole.y=Math.max(hole.R*.5,Math.min(HOLE_H-hole.R*.5,hole.y));
+    hole.Rd+=(hole.R-hole.Rd)*Math.min(1,dt*6);
+    const vw=cw/scale,vh=ch/scale;
+    camX=vw>=HOLE_W?HOLE_W/2:Math.max(vw/2,Math.min(HOLE_W-vw/2,hole.x));camY=vh>=HOLE_H?HOLE_H/2:Math.max(vh/2,Math.min(HOLE_H-vh/2,hole.y));
+    const R=hole.R;
+    for(const o of items){if(!o.alive)continue;const dx=o.x-hole.x,dy=o.y-hole.y;if(Math.abs(dx)>R+o.r||Math.abs(dy)>R+o.r)continue;
+      const d=Math.hypot(dx,dy);
+      if(o.r<R*EAT){if(d<R-o.r*.35)swallow(o,now)}
+      else if(d<R+o.r*.5){o.wob=now;if(now>nextBoing){nextBoing=now+1800;sfx("no");if(!toldBig&&!speaking){toldBig=true;say(["Bu çok büyük! Önce küçük şeyleri yutup büyü!"])}}}}
+    // tiers
+    while(tierIdx+1<HOLE_TIERS.length&&HOLE_TIERS[tierIdx+1].r<R*EAT){tierIdx++;tierEls[tierIdx].classList.add("on");tierEls[tierIdx].classList.add("pulse");sfx("win");if(HOLE_TIERS[tierIdx].say&&!(got&&speaking))say([HOLE_TIERS[tierIdx].say])}
+    if(R>H.best){H.best=R}
+    if(timed){timeLeft-=dt;const s=Math.max(0,Math.ceil(timeLeft));if(s!==lastSec){lastSec=s;timerEl.firstChild.textContent=s;timerEl.style.setProperty("--p",(s/HOLE_TIME*100)+"%");
+      if(s===10)say(["On saniye kaldı!"]);if(s<=5&&s>0)tick();if(s===0)end(false)}}
+  }
+  function tick(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=1200;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.09)}catch(_){}}
+
+  function draw(now){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.fillStyle="#5d9b4a";ctx.fillRect(0,0,cw,ch);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*(cw/2-camX*scale),dpr*(ch/2-camY*scale));
+    // ground: checker grass tiles, only those on screen
+    const T=200,vw=cw/scale,vh=ch/scale,x0=Math.max(0,Math.floor((camX-vw/2)/T)),x1=Math.min(HOLE_W/T,Math.ceil((camX+vw/2)/T)),y0=Math.max(0,Math.floor((camY-vh/2)/T)),y1=Math.min(HOLE_H/T,Math.ceil((camY+vh/2)/T));
+    for(let ty=y0;ty<y1;ty++)for(let tx=x0;tx<x1;tx++){ctx.fillStyle=(tx+ty)%2?"#8cc96b":"#97d175";ctx.fillRect(tx*T,ty*T,T,T)}
+    ctx.strokeStyle="#6a4a2b";ctx.lineWidth=14;ctx.strokeRect(-7,-7,HOLE_W+14,HOLE_H+14);
+    // items on the ground, only those on screen
+    const l=camX-vw/2,r=camX+vw/2,tp=camY-vh/2,bt=camY+vh/2;
+    for(const o of items){if(!o.alive)continue;if(o.x+o.r<l||o.x-o.r>r||o.y+o.r<tp||o.y-o.r>bt)continue;
+      let x=o.x,y=o.y;if(now-o.wob<350){const a=(now-o.wob)/350;x+=Math.sin(now*.06)*o.r*.08*(1-a)}
+      const s=o.r*2.3;ctx.drawImage(sprite(o.k.e,o.k.r),x-s/2,y-s/2,s,s)}
+    // hole
+    const hx=hole.x,hy=hole.y,Rd=hole.Rd;
+    ctx.fillStyle="#3a2a52";ctx.beginPath();ctx.arc(hx,hy,Rd*1.09,0,7);ctx.fill();
+    const gr=ctx.createRadialGradient(hx,hy-Rd*.15,Rd*.1,hx,hy,Rd);gr.addColorStop(0,"#000");gr.addColorStop(.75,"#0b0714");gr.addColorStop(1,"#241838");
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(hx,hy,Rd,0,7);ctx.fill();
+    // items falling in: clipped to the hole
+    ctx.save();ctx.beginPath();ctx.arc(hx,hy,Rd,0,7);ctx.clip();
+    for(const o of items){if(o.alive||!o.eat)continue;const t=(now-o.eat)/450;if(t>=1){o.eat=0;continue}
+      const x=o.ox+(hx-o.ox)*t,y=o.oy+(hy-o.oy)*t+t*t*o.r*.6,s=(1-t)*(1-t*.3)*o.r*2.3,img=sprite(o.k.e,o.k.r);
+      ctx.save();ctx.translate(x,y);ctx.rotate(o.rot*t);ctx.globalAlpha=1-t*.6;ctx.drawImage(img,-s/2,-s/2,s,s);ctx.restore()}
+    ctx.restore();
+    // size bar
+    const maxR=HOLE_TIERS[HOLE_TIERS.length-1].r/EAT;fillEl.style.width=Math.min(100,hole.R/maxR*100)+"%";
+  }
+  function frame(now){if(over)return;const dt=Math.min(.05,(now-last)/1000);last=now;update(dt,now);draw(now);raf=requestAnimationFrame(frame)}
+  raf=requestAnimationFrame(t=>{last=t;frame(t)});
+  // tier markers placed by the size they need
+  const maxR=HOLE_TIERS[HOLE_TIERS.length-1].r/EAT;tierEls.forEach((el,i)=>{el.style.left=`calc(${Math.min(97,HOLE_TIERS[i].r/EAT/maxR*100)}% - 22px)`});tierEls[0].classList.add("on");
+  window.__hole={hole,end:w=>end(w)}; // test hook
+  onLeave=()=>{over=true;cancelAnimationFrame(raf);window.removeEventListener("resize",resize);save()};
+  say([timed?"İki dakikan var! Ne kadar büyüyebilirsin?":"Deliği parmağınla gezdir. Küçük şeyleri yut ve büyü!",mission.say]);
+
+  function end(win){if(over)return;over=true;cancelAnimationFrame(raf);save();
+    const tier=HOLE_TIERS[tierIdx],stars=win?3:tierIdx>=4?3:tierIdx>=2?2:1,isRec=timed&&hole.R>=H.best-.01&&tierIdx>0;
+    setTimeout(()=>{
+      view(`<div class="screen result">
+        <div class="bigeat">🕳️<span>${biggest.e}</span></div>
+        <div class="stars">${[0,1,2].map(k=>`<span class="${k<stars?"":"off"}">⭐</span>`).join("")}</div>
+        ${got>=mission.n?`<div class="badge-won">🏅 ${mission.icon}</div>`:""}
+        ${fresh.length?`<div class="newtoys">📖 ${fresh.slice(0,12).join(" ")}</div>`:""}
+        <div class="row"><button class="btn" data-a="again" aria-label="Tekrar">🔁</button><button class="btn" data-a="home" aria-label="Ana ekran">🏠</button></div></div>`,
+      {again:()=>holeGame(timed),home:()=>home()});
+      sfx("win");burst(app.querySelector(".stars"));
+      say(win?["Vay be! En büyük dinozoru da yuttun!","Harikasın!",...(fresh.length?["Yeni kartlar defterine eklendi!"]:[])]:["Süre bitti!",`En büyük ${(biggest.say||biggest.tr)} yuttun!`,...(fresh.length?["Yeni kartlar defterine eklendi!"]:[]),...(isRec?["Yeni rekor!"]:[]),"Bir daha oynayalım mı?"]);
+    },win?600:200);
+  }
+}
+
 start();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
