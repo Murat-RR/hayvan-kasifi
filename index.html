@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta charset="utf-8">
+<title>Hayvan Kâşifi</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/* Layout: one full-screen stage per screen, built for a 12.9" iPad in landscape; huge touch targets, almost no reading. Deliberately single-theme (a bright field-journal look; dinosaurs switch to a warm fossil-sand palette). */
+:root{
+  --ground:#d9efe6; --ground2:#c6e6d9; --card:#fffdf7; --ink:#173a32; --muted:#5e8378;
+  --accent:#ffb02e; --accent-ink:#5a3600; --leaf:#1f6f5c; --ok:#2e9e63; --no:#d9485f;
+  --shadow:0 6px 0 rgba(23,58,50,.14);--photo-bg:#eef4f1;
+  --font-display:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;
+  --font-body:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+  color-scheme:light;
+}
+body.dino{ --ground:#f1e2c8; --ground2:#e7d1ad; --ink:#3b2413; --muted:#86654a; --leaf:#8a4b1c; --accent:#f07b2b; --accent-ink:#fff; --shadow:0 6px 0 rgba(59,36,19,.16); }
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--ground);color:var(--ink);font-family:var(--font-body);
+  background-image:radial-gradient(circle at 12% 18%,var(--ground2) 0 90px,transparent 91px),radial-gradient(circle at 88% 82%,var(--ground2) 0 140px,transparent 141px);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .4s}
+#app{height:100%;box-sizing:border-box;padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;animation:in .35s ease-out}
+@keyframes in{from{opacity:.4;transform:translateY(10px)}to{opacity:1;transform:none}}
+button{font:inherit;color:inherit;border:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+button:focus-visible{outline:5px solid var(--accent);outline-offset:3px}
+.btn{background:var(--card);border-radius:28px;box-shadow:var(--shadow);transition:transform .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.icon{width:88px;height:88px;font-size:46px;display:grid;place-items:center;flex:none}
+.bar{display:flex;align-items:center;gap:14px;min-height:88px}
+.bar .grow{flex:1;display:flex;justify-content:center;gap:10px;align-items:center;flex-wrap:wrap}
+.pip{width:26px;height:26px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 3px var(--ground2)}
+.pip.now{background:var(--accent)}
+.pip.good{background:var(--ok)}
+.pip.meh{background:var(--muted)}
+h1{font-family:var(--font-display);font-weight:800;margin:0;line-height:1;text-wrap:balance}
+
+/* start */
+.start{justify-content:center;align-items:center;gap:40px;text-align:center}
+.logo{font-size:clamp(56px,9vw,120px);color:var(--leaf);letter-spacing:-1px}
+.logo small{display:block;font-size:.32em;color:var(--muted);letter-spacing:0;margin-top:10px;font-weight:600}
+.avatars{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+.avatar.play{width:min(260px,30vw);font-size:min(130px,13vw)}
+.avatar{width:min(190px,20vw);aspect-ratio:1;border-radius:50%;font-size:min(100px,10vw);display:grid;place-items:center}
+.corner{position:absolute;top:calc(18px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));width:64px;height:64px;font-size:30px;opacity:.7}
+
+/* home */
+.worlds{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.world{border-radius:40px;padding:22px;display:flex;flex-direction:column;gap:16px;text-align:center;overflow:hidden;position:relative}
+.world .pics{flex:1;min-height:0;position:relative}
+.world .pics img{position:absolute;width:62%;aspect-ratio:4/3;object-fit:cover;border-radius:24px;border:6px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.world .pics img:nth-child(1){left:2%;top:4%;transform:rotate(-6deg)}
+.world .pics img:nth-child(2){right:2%;top:14%;transform:rotate(5deg)}
+.world .pics img:nth-child(3){left:20%;bottom:2%;transform:rotate(-1deg);z-index:2}
+.world .label{font-family:var(--font-display);font-size:64px;line-height:1;display:flex;align-items:center;justify-content:center;gap:14px}
+.world.anim{background:#e9f7f1}
+.world.dinow{background:#f6e7cc}
+.meter{height:22px;border-radius:11px;background:rgba(0,0,0,.08);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok);border-radius:11px}
+.count{font-family:var(--font-display);font-size:26px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* learn card */
+.learn{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;flex:1;min-height:0}
+.photo{border-radius:36px;overflow:hidden;background:var(--card);box-shadow:var(--shadow);min-height:0;position:relative}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.info{display:flex;flex-direction:column;justify-content:center;gap:16px;padding:8px;min-height:0;overflow:auto}
+.name{font-family:var(--font-display);font-size:clamp(36px,4.4vw,60px);line-height:1.05;padding:10px 18px;border-radius:24px;transition:background .2s}
+.fact{display:flex;align-items:center;gap:18px;padding:16px 20px;border-radius:26px;background:var(--card);box-shadow:var(--shadow);font-size:clamp(20px,2vw,28px);font-weight:700;text-align:left;transition:transform .2s,box-shadow .2s}
+.fact .ic{font-size:clamp(44px,4.4vw,64px);line-height:1;min-width:80px;text-align:center;flex:none}
+.wt{font-size:clamp(26px,2.6vw,36px);letter-spacing:2px;line-height:1.2}
+.half{display:inline-block;transform:scale(.55);transform-origin:left bottom}
+.on{box-shadow:0 0 0 6px var(--accent),var(--shadow)!important;transform:scale(1.03)}
+.name.on{background:var(--card)}
+.nav{display:flex;align-items:center;gap:14px}
+.dots{flex:1;display:flex;gap:10px;justify-content:center}
+.next{height:100px;padding:0 44px;font-size:56px;background:var(--accent);color:var(--accent-ink)}
+.next.ready{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.badge{position:absolute;left:16px;bottom:16px;background:var(--no);color:#fff;font-family:var(--font-display);font-size:28px;padding:6px 18px;border-radius:20px}
+
+/* quiz */
+.quiz{flex:1;min-height:0;display:flex;flex-direction:column;gap:20px}
+.cue{flex:0 0 38%;min-height:0;display:flex;justify-content:center}
+.cue .frame{height:100%;aspect-ratio:4/3;max-width:100%;border-radius:32px;overflow:hidden;box-shadow:var(--shadow);background:var(--card);position:relative}
+.cue img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1s ease}
+.cue .q{position:absolute;right:14px;top:10px;font-family:var(--font-display);font-size:64px;color:#fff;text-shadow:0 3px 8px rgba(0,0,0,.4)}
+.opts{flex:1;min-height:0;display:grid;gap:22px;grid-auto-flow:column;grid-auto-columns:1fr}
+.opt{border-radius:32px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .15s,opacity .3s}
+.opt img{width:100%;height:100%;object-fit:cover;display:block}
+.opt.ic{font-size:clamp(70px,9vw,120px);line-height:1}
+.opt.ic span{font-family:var(--font-display);font-size:30px;color:var(--muted)}
+.opt.wrong{animation:jelly .6s;pointer-events:none;filter:saturate(.35) brightness(1.08)}
+.sticker{position:absolute;top:10px;right:12px;font-size:64px;line-height:1;animation:popin .45s cubic-bezier(.3,1.8,.5,1) both;z-index:3}
+.cap{position:absolute;left:0;right:0;bottom:0;font-family:var(--font-display);font-size:26px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));padding:18px 10px 6px;z-index:2}
+.cap:empty{display:none}
+.opt.ic.wrong{opacity:.5}
+@keyframes jelly{0%{transform:scale(1)}25%{transform:scale(1.08,.9)}50%{transform:scale(.94,1.06) rotate(-3deg)}75%{transform:scale(1.03,.97) rotate(2deg)}100%{transform:scale(1)}}
+@keyframes popin{from{transform:scale(0) rotate(-30deg)}}
+.pic{position:relative;width:100%;height:100%;overflow:hidden;background:var(--photo-bg)}
+.pic img{position:relative;width:100%;height:100%;object-fit:contain;display:block}
+.tp{height:78%}
+.opt.right{box-shadow:0 0 0 8px var(--ok),var(--shadow);transform:scale(1.04)}
+.opt.lit{box-shadow:0 0 0 6px var(--accent),var(--shadow)}
+@keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+.opts.ph{align-items:center}
+.opts.ph .opt{aspect-ratio:4/3;max-height:100%;width:100%;align-self:center;justify-self:center}
+.cue~.opts.ph .opt{aspect-ratio:auto;height:100%}
+
+/* result */
+.result{justify-content:center;align-items:center;text-align:center;gap:30px}
+.stars{font-size:clamp(60px,8vw,100px);letter-spacing:6px}
+.stars .off{filter:grayscale(1);opacity:.3}
+.newcards{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.newcards img{width:200px;aspect-ratio:4/3;object-fit:cover;border-radius:22px;border:6px solid #fff;box-shadow:var(--shadow);animation:pop .6s backwards}
+@keyframes pop{from{transform:scale(.3) rotate(-10deg);opacity:0}}
+.row{display:flex;gap:22px;justify-content:center}
+.row .btn{height:110px;min-width:150px;font-size:58px}
+
+/* album */
+.tabs{display:flex;gap:12px}
+.tab{height:88px;padding:0 28px;font-size:46px;opacity:.55}
+.tab.sel{opacity:1;box-shadow:0 0 0 5px var(--accent),var(--shadow)}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-rows:190px;gap:16px;align-content:start;padding:6px;-webkit-overflow-scrolling:touch}
+.tile{border-radius:22px;overflow:hidden;height:100%;position:relative;padding:0;display:block}
+
+.tile b{display:block;font-family:var(--font-display);font-size:18px;line-height:1.1;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.locked{background:var(--ground2);box-shadow:none;font-family:var(--font-display);font-size:70px;color:var(--muted);display:grid;place-items:center;cursor:default}
+.tile .st{position:absolute;top:6px;right:8px;font-size:22px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+
+/* parent sheet */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50;padding:24px}
+.sheet .box{background:var(--card);border-radius:28px;max-width:760px;width:100%;max-height:85%;overflow:auto;padding:28px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+.sheet h2{font-family:var(--font-display);margin:0 0 8px;font-size:34px}
+.sheet p,.sheet li{font-size:17px;line-height:1.5;font-weight:700}
+.sheet ul{padding-left:20px;columns:2;font-size:14px}
+.sheet a{color:var(--leaf);word-break:break-word}
+.plain{background:var(--ground2);border-radius:16px;padding:12px 20px;font-size:18px;font-weight:800}
+.plain.danger{background:var(--no);color:#fff}
+
+.fx{position:fixed;pointer-events:none;font-size:48px;z-index:40;animation:fly 1.1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+body.dino .photo,body.dino .cue .frame,body.dino .opt{background:#fff}
+.world.dinow .pics img{object-fit:contain;background:#fff}
+@media (orientation:portrait){
+  .learn{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .worlds{grid-template-columns:1fr}
+  .opts{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto}
+}
+@media (max-width:700px){ .icon{width:64px;height:64px;font-size:34px} .bar{min-height:64px} .world .label{font-size:40px} }
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+
+<div id="app"></div>
+
+<script>
+// diet: et | ot | hep | bocek ; habitat: orman | savan | col | kutup | deniz | su | dag
+// size: 1 sincap,2 kedi,3 köpek,4 insan,5 at,6 kamyon,7 uçak ; act: gece | gunduz | null
+window.ANIMALS = [
+ {id:"fossa",grp:"karnivor",wiki:"Fossa_(animal)",name:"Fossa",diet:"et",hab:["orman"],size:3,act:null,fact:"Ağaçlara çok iyi tırmanır. Madagaskar'ın en büyük avcısıdır."},
+ {id:"tamarin",grp:"primat",wiki:"Golden_lion_tamarin",name:"Altın Aslan Tamarini",diet:"hep",hab:["orman"],size:1,act:"gunduz",fact:"Altın renkli, aslan yelesi gibi tüyleri var."},
+ {id:"okapi",grp:"toynak",wiki:"Okapi",name:"Okapi",diet:"ot",hab:["orman"],size:5,act:"gunduz",fact:"Zürafanın akrabasıdır. Bacakları zebra gibi çizgilidir."},
+ {id:"ayeaye",grp:"primat",wiki:"Aye-aye",name:"Aye-aye",say:"Ay ay",diet:"hep",hab:["orman"],size:2,act:"gece",fact:"Çok uzun bir orta parmağı var. Onunla ağaca tık tık vurur."},
+ {id:"pangolin",grp:"tuhaf",wiki:"Sunda_pangolin",name:"Pangolin",diet:"bocek",hab:["orman"],size:2,act:"gece",fact:"Pullarla kaplıdır. Korkunca top gibi kıvrılır."},
+ {id:"aksolotl",grp:"surungen",wiki:"Axolotl",name:"Aksolotl",diet:"et",hab:["su"],size:1,act:null,fact:"Kopan bacağını yeniden çıkarabilir."},
+ {id:"ornitorenk",grp:"tuhaf",wiki:"Platypus",name:"Ornitorenk",diet:"et",hab:["su"],size:2,act:null,fact:"Ördek gibi gagası var. Memelidir ama yumurtlar."},
+ {id:"kakapo",grp:"kus",wiki:"Kākāpō",name:"Kakapo",diet:"ot",hab:["orman"],size:2,act:"gece",fact:"Uçamayan, şişko bir papağandır."},
+ {id:"binturong",grp:"karnivor",wiki:"Binturong",name:"Binturong",diet:"hep",hab:["orman"],size:3,act:"gece",fact:"Patlamış mısır gibi kokar. Kuyruğuyla dala tutunur."},
+ {id:"saiga",grp:"toynak",wiki:"Saiga_antelope",name:"Saygak",diet:"ot",hab:["savan"],size:3,act:null,fact:"Hortum gibi tuhaf, büyük bir burnu var."},
+ {id:"takin",grp:"toynak",wiki:"Takin",name:"Takin",diet:"ot",hab:["dag"],size:5,act:null,fact:"Yüksek dağlarda sürü hâlinde yaşar."},
+ {id:"karleopari",grp:"kedi",wiki:"Snow_leopard",name:"Kar Leoparı",diet:"et",hab:["dag"],size:4,act:null,fact:"Üşüyünce kalın kuyruğuna sarılır."},
+ {id:"kirmizipanda",grp:"ayi",wiki:"Red_panda",name:"Kırmızı Panda",diet:"ot",hab:["orman","dag"],size:2,act:null,fact:"En çok bambu yaprağı yer. Kuyruğu halka halkadır."},
+ {id:"devpanda",grp:"ayi",wiki:"Giant_panda",name:"Dev Panda",diet:"ot",hab:["orman","dag"],size:4,act:null,fact:"Bütün gün bambu yer."},
+ {id:"cita",grp:"kedi",wiki:"Cheetah",name:"Çita",diet:"et",hab:["savan"],size:4,act:"gunduz",fact:"Dünyanın en hızlı kara hayvanıdır."},
+ {id:"zurafa",grp:"toynak",wiki:"Giraffe",name:"Zürafa",diet:"ot",hab:["savan"],size:6,act:"gunduz",fact:"Dünyanın en uzun hayvanıdır."},
+ {id:"fil",grp:"dev",wiki:"African_bush_elephant",name:"Afrika Fili",diet:"ot",hab:["savan"],size:6,act:null,fact:"Dünyanın en büyük kara hayvanıdır."},
+ {id:"gergedan",grp:"dev",wiki:"White_rhinoceros",name:"Gergedan",diet:"ot",hab:["savan"],size:6,act:null,fact:"Burnunun üstünde kocaman boynuzu var."},
+ {id:"suaygiri",grp:"dev",wiki:"Hippopotamus",name:"Su Aygırı",diet:"ot",hab:["su","savan"],size:6,act:null,fact:"Gündüzleri suyun içinde serinler."},
+ {id:"komodo",grp:"surungen",wiki:"Komodo_dragon",name:"Komodo Ejderi",diet:"et",hab:["orman","savan"],size:4,act:"gunduz",fact:"Dünyanın en büyük kertenkelesidir."},
+ {id:"mavibalina",grp:"deniz",wiki:"Blue_whale",name:"Mavi Balina",diet:"et",hab:["deniz"],size:7,act:null,fact:"Dünyanın en büyük hayvanıdır. Minik karides gibi krilleri yer."},
+ {id:"ahtapot",grp:"deniz",wiki:"Common_octopus",name:"Ahtapot",diet:"et",hab:["deniz"],size:3,act:null,fact:"Sekiz kolu ve üç kalbi var. Mürekkep püskürtür."},
+ {id:"narval",grp:"deniz",wiki:"Narwhal",name:"Narval",diet:"et",hab:["deniz","kutup"],size:6,act:null,fact:"Boynuz gibi uzun bir dişi var."},
+ {id:"kutupayisi",grp:"ayi",wiki:"Polar_bear",name:"Kutup Ayısı",diet:"et",hab:["kutup"],size:5,act:null,fact:"Çok iyi yüzer. Fokları avlar."},
+ {id:"penguen",grp:"kus",wiki:"Emperor_penguin",name:"İmparator Pengueni",diet:"et",hab:["kutup","deniz"],size:3,act:null,fact:"Uçamaz ama çok iyi yüzer."},
+ {id:"fennek",grp:"karnivor",wiki:"Fennec_fox",name:"Fenek Tilkisi",say:"Fenek tilkisi",diet:"hep",hab:["col"],size:1,act:"gece",fact:"Kocaman kulakları onu serin tutar."},
+ {id:"deve",grp:"toynak",wiki:"Dromedary",name:"Deve",diet:"ot",hab:["col"],size:5,act:"gunduz",fact:"Hörgücünde yağ saklar. Günlerce su içmeden durabilir."},
+ {id:"jaguar",grp:"kedi",wiki:"Jaguar",name:"Jaguar",diet:"et",hab:["orman"],size:4,act:null,fact:"Yüzmeyi çok sever."},
+ {id:"tembel",grp:"tuhaf",wiki:"Brown-throated_sloth",name:"Tembel Hayvan",diet:"ot",hab:["orman"],size:2,act:null,fact:"Çok yavaştır. Ağaçta baş aşağı asılır."},
+ {id:"bukalemun",grp:"surungen",wiki:"Panther_chameleon",name:"Bukalemun",diet:"bocek",hab:["orman"],size:1,act:"gunduz",fact:"Renk değiştirir. Uzun diliyle böcek yakalar."},
+ {id:"karincayiyen",grp:"tuhaf",wiki:"Giant_anteater",name:"Dev Karıncayiyen",diet:"bocek",hab:["savan","orman"],size:3,act:null,fact:"Çok uzun diliyle karınca toplar."},
+ {id:"kopekbaligi",grp:"deniz",wiki:"Great_white_shark",name:"Büyük Beyaz Köpek Balığı",diet:"et",hab:["deniz"],size:6,act:null,fact:"Dişleri düştükçe yenisi çıkar."},
+ {id:"tazmanya",grp:"karnivor",wiki:"Tasmanian_devil",name:"Tazmanya Canavarı",diet:"et",hab:["orman"],size:2,act:"gece",fact:"Küçüktür ama ısırığı çok güçlüdür."},
+ {id:"kanguru",grp:"tuhaf",wiki:"Red_kangaroo",name:"Kanguru",diet:"ot",hab:["savan","col"],size:4,act:null,fact:"Yavrusunu karnındaki kesede taşır."},
+ {id:"koala",grp:"tuhaf",wiki:"Koala",name:"Koala",diet:"ot",hab:["orman"],size:2,act:null,fact:"Günde yirmi saat kadar uyur."},
+ {id:"goril",grp:"primat",wiki:"Western_gorilla",name:"Goril",diet:"ot",hab:["orman"],size:5,act:"gunduz",fact:"En büyük maymundur."},
+ {id:"karbaykusu",grp:"kus",wiki:"Snowy_owl",name:"Kar Baykuşu",diet:"et",hab:["kutup"],size:2,act:null,fact:"Bembeyaz tüyleri karda saklanmasını sağlar."},
+ {id:"yunus",grp:"deniz",wiki:"Common_bottlenose_dolphin",name:"Yunus",diet:"et",hab:["deniz"],size:5,act:null,fact:"Balık değildir, memelidir. Çok akıllıdır."},
+ {id:"kapibara",grp:"tuhaf",wiki:"Capybara",name:"Kapibara",diet:"ot",hab:["su"],size:3,act:null,fact:"Dünyanın en büyük kemirgenidir."},
+ {id:"lemur",grp:"primat",wiki:"Ring-tailed_lemur",name:"Halka Kuyruklu Lemur",diet:"hep",hab:["orman"],size:2,act:"gunduz",fact:"Siyah beyaz çizgili uzun bir kuyruğu var."},
+ {id:"tapir",grp:"toynak",wiki:"Malayan_tapir",name:"Tapir",diet:"ot",hab:["orman"],size:5,act:null,fact:"Burnu kısa bir hortum gibidir."}
+,
+ {id:"aslan",grp:"kedi",wiki:"Lion",name:"Aslan",diet:"et",hab:["savan"],size:5,act:null,fact:"Erkeklerinin kocaman bir yelesi var. Sürü hâlinde yaşar."},
+ {id:"kaplan",grp:"kedi",wiki:"Tiger",name:"Kaplan",diet:"et",hab:["orman"],size:5,act:null,fact:"En büyük kedidir. Çizgilidir ve yüzmeyi sever."},
+ {id:"leopar",grp:"kedi",wiki:"African_leopard",name:"Leopar",diet:"et",hab:["savan","orman"],size:4,act:null,fact:"Avını ağacın tepesine taşır."},
+ {id:"karakal",grp:"kedi",wiki:"Caracal",name:"Karakulak",diet:"et",hab:["col","savan"],size:3,act:null,fact:"Kulaklarının ucunda siyah püsküller var. Çok yükseğe zıplar."},
+ {id:"orangutan",grp:"primat",wiki:"Bornean_orangutan",name:"Orangutan",diet:"ot",hab:["orman"],size:4,act:"gunduz",fact:"Turuncu tüylüdür. Hep ağaçlarda yaşar."},
+ {id:"sempanze",grp:"primat",wiki:"Chimpanzee",name:"Şempanze",diet:"hep",hab:["orman"],size:4,act:"gunduz",fact:"Çok akıllıdır. Çubukla karınca yakalar."},
+ {id:"mandril",grp:"primat",wiki:"Mandrill",name:"Mandril",diet:"hep",hab:["orman"],size:3,act:"gunduz",fact:"Yüzü kırmızı ve mavi renklidir."},
+ {id:"bozayi",grp:"ayi",wiki:"Grizzly_bear",name:"Boz Ayı",diet:"hep",hab:["orman","dag"],size:5,act:null,fact:"Kışın inine girip uzun bir uykuya yatar."},
+ {id:"orka",grp:"deniz",wiki:"Orca",name:"Orka",diet:"et",hab:["deniz","kutup"],size:6,act:null,fact:"Katil balina da denir. Aslında yunusların akrabasıdır."},
+ {id:"timsah",grp:"surungen",wiki:"Nile_crocodile",name:"Timsah",diet:"et",hab:["su"],size:5,act:null,fact:"Suyun içinde gizlenir. Isırığı çok güçlüdür."},
+ {id:"flamingo",grp:"kus",wiki:"Greater_flamingo",name:"Flamingo",diet:"hep",hab:["su"],size:3,act:null,fact:"Pembe rengini yediği minik karideslerden alır."},
+ {id:"zebra",grp:"toynak",wiki:"Plains_zebra",name:"Zebra",diet:"ot",hab:["savan"],size:5,act:"gunduz",fact:"Her zebranın çizgileri farklıdır."}
+];
+// dino:false => dinozor değil
+window.DINOS = [
+ {id:"trex",grp:"theropod",wiki:"Tyrannosaurus",name:"T-Rex",say:"Ti Reks",diet:"et",size:6,dino:true,kg:8800,fact:"Isırığı çok güçlüydü. Kolları çok kısaydı."},
+ {id:"triceratops",grp:"boynuz",wiki:"Triceratops",name:"Triceratops",say:"Triseratops",diet:"ot",size:6,dino:true,kg:8000,fact:"Başında üç boynuz vardı."},
+ {id:"stegosaurus",grp:"zirh",wiki:"Stegosaurus",name:"Stegosaurus",say:"Stegosorus",diet:"ot",size:6,dino:true,kg:3800,fact:"Sırtında plakalar, kuyruğunda dikenler vardı."},
+ {id:"ankylosaurus",grp:"zirh",wiki:"Ankylosaurus",name:"Ankylosaurus",say:"Ankilosorus",diet:"ot",size:6,dino:true,kg:6400,fact:"Zırhlıydı. Kuyruğunun ucunda topuz vardı."},
+ {id:"brachiosaurus",grp:"sauropod",wiki:"Brachiosaurus",name:"Brachiosaurus",say:"Brakiyosorus",diet:"ot",size:7,dino:true,kg:37000,fact:"Ön bacakları uzundu. Ağaçların tepesine uzanırdı."},
+ {id:"diplodocus",grp:"sauropod",wiki:"Diplodocus",name:"Diplodocus",say:"Diplodokus",diet:"ot",size:7,dino:true,kg:13000,fact:"Kırbaç gibi upuzun bir kuyruğu vardı."},
+ {id:"argentinosaurus",grp:"sauropod",wiki:"Argentinosaurus",name:"Argentinosaurus",say:"Arjantinosorus",diet:"ot",size:7,dino:true,kg:73000,fact:"Yaşamış en büyük dinozorlardan biridir."},
+ {id:"spinosaurus",grp:"yelken",wiki:"Spinosaurus",name:"Spinosaurus",say:"Spinosorus",diet:"et",size:6,dino:true,kg:7400,fact:"Sırtında kocaman bir yelken vardı. Çok iyi yüzerdi, kuyruğu kürek gibiydi."},
+ {id:"velociraptor",grp:"theropod",wiki:"Velociraptor",name:"Velociraptor",say:"Velosiraptor",diet:"et",size:3,dino:true,kg:17,fact:"Tüyleri vardı ve bir hindi kadardı. Filmdekinden çok daha küçüktü!"},
+ {id:"allosaurus",grp:"theropod",wiki:"Allosaurus",name:"Allosaurus",say:"Allosorus",diet:"et",size:6,dino:true,kg:2200,fact:"T-Rex'ten çok önce yaşamış büyük bir avcıydı."},
+ {id:"parasaurolophus",grp:"gaga",wiki:"Parasaurolophus",name:"Parasaurolophus",say:"Parasorolofus",diet:"ot",size:6,dino:true,kg:2600,fact:"Başındaki boru gibi tepeyle ses çıkarırdı."},
+ {id:"pachycephalosaurus",grp:"gaga",wiki:"Pachycephalosaurus",name:"Pachycephalosaurus",say:"Pakisefalosorus",diet:"ot",size:5,dino:true,kg:410,fact:"Kafası kubbe gibi kalın ve sertti."},
+ {id:"iguanodon",grp:"gaga",wiki:"Iguanodon",name:"Iguanodon",say:"İguanodon",diet:"ot",size:6,dino:true,kg:3500,fact:"Başparmağında sivri bir diken vardı."},
+ {id:"carnotaurus",grp:"theropod",wiki:"Carnotaurus",name:"Carnotaurus",say:"Karnotorus",diet:"et",size:6,dino:true,kg:1600,fact:"Başında boğa gibi iki küçük boynuz vardı."},
+ {id:"giganotosaurus",grp:"theropod",wiki:"Giganotosaurus",name:"Giganotosaurus",say:"Giganotosorus",diet:"et",size:6,dino:true,kg:7000,fact:"T-Rex kadar büyük bir avcıydı."},
+ {id:"therizinosaurus",grp:"theropod",wiki:"Therizinosaurus",name:"Therizinosaurus",say:"Terizinosorus",diet:"ot",size:6,dino:true,kg:4000,fact:"Kollarında kılıç gibi upuzun pençeler vardı."},
+ {id:"dilophosaurus",grp:"theropod",wiki:"Dilophosaurus",name:"Dilophosaurus",say:"Dilofosorus",diet:"et",size:5,dino:true,kg:400,fact:"Başında iki ince tepe vardı."},
+ {id:"compsognathus",grp:"theropod",wiki:"Compsognathus",name:"Compsognathus",say:"Kompsognatus",diet:"et",size:2,dino:true,kg:3,fact:"Tavuk kadar küçük bir dinozordu."},
+ {id:"microraptor",grp:"theropod",wiki:"Microraptor",name:"Microraptor",say:"Mikroraptor",diet:"et",size:2,dino:true,kg:1,fact:"Kollarında ve bacaklarında, dört kanadı vardı."},
+ {id:"styracosaurus",grp:"boynuz",wiki:"Styracosaurus",name:"Styracosaurus",say:"Stirakosorus",diet:"ot",size:5,dino:true,kg:2250,fact:"Başının etrafı uzun boynuzlarla doluydu."},
+ {id:"kentrosaurus",grp:"zirh",wiki:"Kentrosaurus",name:"Kentrosaurus",say:"Kentrosorus",diet:"ot",size:5,dino:true,kg:1100,fact:"Sırtında plakalar, omuzlarında ve kuyruğunda uzun dikenler vardı."},
+ {id:"pyroraptor",grp:"theropod",wiki:"Pyroraptor",name:"Pyroraptor",say:"Payroraptor",diet:"et",size:3,dino:true,fact:"Adı ateş hırsızı demek. Fosili bir orman yangınından sonra bulundu."},
+ {id:"baryonyx",grp:"yelken",wiki:"Baryonyx",name:"Baryonyx",say:"Bariyoniks",diet:"et",size:6,dino:true,kg:1600,fact:"Başparmağında kanca gibi kocaman bir pençe vardı. Balık avlardı."},
+ {id:"sinoceratops",grp:"boynuz",wiki:"Sinoceratops",name:"Sinoceratops",say:"Sinoseratops",diet:"ot",size:5,dino:true,kg:2000,fact:"Başının arkasındaki kemik yakada kıvrık boynuzlar vardı."},
+ {id:"pteranodon",grp:"ucan",wiki:"Pteranodon",name:"Pteranodon",diet:"et",size:4,dino:false,kg:50,fact:"Uçan bir sürüngendir. Dinozor değildir!"},
+ {id:"quetzalcoatlus",grp:"ucan",wiki:"Quetzalcoatlus",name:"Quetzalcoatlus",say:"Ketzalkoatlus",diet:"et",size:6,dino:false,kg:225,fact:"Zürafa kadar uzun, uçan bir sürüngendir. Dinozor değildir!"},
+ {id:"mosasaurus",grp:"denizs",wiki:"Mosasaurus",name:"Mosasaurus",say:"Mozasorus",diet:"et",size:7,dino:false,kg:10000,fact:"Denizde yaşayan dev bir sürüngendir. Dinozor değildir!"},
+ {id:"elasmosaurus",grp:"denizs",wiki:"Elasmosaurus",name:"Elasmosaurus",say:"Elazmosorus",diet:"et",size:6,dino:false,fact:"Upuzun boynuyla denizde yüzerdi. Dinozor değildir!"},
+ {id:"dimetrodon",grp:"yelken",wiki:"Dimetrodon",name:"Dimetrodon",diet:"et",size:4,dino:false,fact:"Sırtında yelken var ama dinozor değildir! Dinozorlardan da önce yaşadı."}
+];
+
+window.SKEL=["allosaurus", "argentinosaurus", "brachiosaurus", "carnotaurus", "compsognathus", "dimetrodon", "diplodocus", "elasmosaurus", "giganotosaurus", "iguanodon", "mosasaurus", "pachycephalosaurus", "parasaurolophus", "pteranodon", "quetzalcoatlus", "spinosaurus", "stegosaurus", "styracosaurus", "trex", "triceratops", "velociraptor"];
+window.VOICE={};
+window.FV={"img/iguanodon.jpg": "3c604e17", "img/triceratops_sk.jpg": "e2144d8c", "img/diplodocus.jpg": "0c78a745", "img/kakapo.jpg": "6ba3356f", "img/komodo.jpg": "357e93e2", "img/takin.jpg": "b56dcd40", "img/velociraptor_sk.jpg": "39611c19", "img/quetzalcoatlus.jpg": "89e947f4", "img/brachiosaurus_sk.jpg": "b94e7922", "img/trex_sk.jpg": "d1db3860", "img/dimetrodon_sk.jpg": "9e7d4b03", "img/stegosaurus_sk.jpg": "87f1d9bb", "img/bukalemun.jpg": "885c2fab", "img/dilophosaurus.jpg": "a7d2ca96", "img/elasmosaurus_sk.jpg": "7081d29b", "img/parasaurolophus.jpg": "cc60b221", "img/pachycephalosaurus_sk.jpg": "be88c080", "img/kirmizipanda.jpg": "6f91e632", "img/carnotaurus_sk.jpg": "182908e4", "img/okapi.jpg": "05b1efd6", "img/iguanodon_sk.jpg": "35fff284", "img/pyroraptor.jpg": "3faf6776", "img/styracosaurus_sk.jpg": "afbad793", "img/stegosaurus.jpg": "b4b8279d", "img/karakal.jpg": "25ceb126", "img/velociraptor.jpg": "7f46a424", "img/mavibalina.jpg": "3a60a2de", "img/narval.jpg": "4206fc92", "img/flamingo.jpg": "af4a05c9", "img/bozayi.jpg": "b564d142", "img/zurafa.jpg": "934c7a54", "img/ankylosaurus.jpg": "568f58e5", "img/zebra.jpg": "bfe2c821", "img/ornitorenk.jpg": "bf048249", "img/spinosaurus.jpg": "54c7c688", "img/leopar.jpg": "26effe3c", "img/sempanze.jpg": "7a04a78e", "img/karleopari.jpg": "63e1ddbb", "img/quetzalcoatlus_sk.jpg": "1a3f702a", "img/mandril.jpg": "d97885a8", "img/sinoceratops.jpg": "0a8af13c", "img/pangolin.jpg": "b84c4c32", "img/giganotosaurus_sk.jpg": "5d6694c3", "img/timsah.jpg": "fea2e946", "img/deve.jpg": "4eeeba9a", "img/ahtapot.jpg": "12712707", "img/devpanda.jpg": "f1cc33b2", "img/elasmosaurus.jpg": "9e8cb11e", "img/pachycephalosaurus.jpg": "09b2ba99", "img/trex.jpg": "a12df189", "img/orangutan.jpg": "70225e07", "img/compsognathus.jpg": "509ac614", "img/suaygiri.jpg": "7b639778", "img/tamarin.jpg": "93114838", "img/goril.jpg": "7d7f8922", "img/kaplan.jpg": "4376a6a7", "img/fil.jpg": "5d97b1b3", "img/aksolotl.jpg": "63257361", "img/diplodocus_sk.jpg": "2068ce07", "img/spinosaurus_sk.jpg": "9fddabef", "img/argentinosaurus_sk.jpg": "0275be19", "img/mosasaurus.jpg": "69b52789", "img/baryonyx.jpg": "dbea2dd1", "img/parasaurolophus_sk.jpg": "58199b06", "img/ayeaye.jpg": "8b1543e1", "img/penguen.jpg": "a333b9dd", "img/mosasaurus_sk.jpg": "91d51e27", "img/aslan.jpg": "5ad45cc4", "img/dimetrodon.jpg": "c1611804", "img/cita.jpg": "9535e38b", "img/kutupayisi.jpg": "b5a95347", "img/kanguru.jpg": "b9a8d239", "img/allosaurus_sk.jpg": "2b8fb866", "img/saiga.jpg": "bda9ad03", "img/pteranodon_sk.jpg": "673e208b", "img/pteranodon.jpg": "6c8e7e05", "img/kopekbaligi.jpg": "0727c2fd", "img/therizinosaurus.jpg": "a9e672bd", "img/fennek.jpg": "d8072777", "img/allosaurus.jpg": "ec086716", "img/kentrosaurus.jpg": "ffece4c4", "img/binturong.jpg": "e4dbeab2", "img/tapir.jpg": "9ba6585c", "img/karincayiyen.jpg": "1316ac05", "img/brachiosaurus.jpg": "9bf3c3f7", "img/gergedan.jpg": "0105ba74", "img/yunus.jpg": "6b5c3d5f", "img/argentinosaurus.jpg": "02d88eaf", "img/koala.jpg": "867762d9", "img/fossa.jpg": "b49b59cc", "img/kapibara.jpg": "40ca600e", "img/orka.jpg": "78974f8d", "img/styracosaurus.jpg": "c455ffd0", "img/carnotaurus.jpg": "ed456738", "img/giganotosaurus.jpg": "c2cda1e3", "img/tazmanya.jpg": "04bb84d8", "img/jaguar.jpg": "a43fbdfe", "img/karbaykusu.jpg": "8d035d19", "img/tembel.jpg": "f50c4630", "img/compsognathus_sk.jpg": "ae7db08d", "img/lemur.jpg": "abcc5ef3", "img/microraptor.jpg": "2ef2a1a6", "img/triceratops.jpg": "f37d1ff0"};
+window.CREDITS={"fossa": "Cryptoprocta_Ferox.JPG", "tamarin": "Tamarin-lion (Biodome).jpg", "okapi": "Saint-Aignan_(Loir-et-Cher)._Okapi.jpg", "ayeaye": "Aye-aye (Daubentonia madagascariensis), Tsimbazaza Zoo, Madagascar (3897947810).jpg", "pangolin": "Philippine Pangolins by Gregg Yan.jpg", "aksolotl": "Axolotl ambystoma mexicanum anfibio ASAG.jpg", "ornitorenk": "Platypus (Ornithorhynchus anatinus). First Description 1799.jpg", "kakapo": "Sirocco_full_length_portrait.jpg", "binturong": "Binturong_in_Overloon.jpg", "saiga": "Saiga_antelope_at_the_Stepnoi_Sanctuary.jpg", "argentinosaurus": "Argentinosaurus-ZE-001.png", "spinosaurus": "Spinosaurus aegyptiacus life reconstruction.png", "velociraptor": "Velociraptor Restoration.png", "allosaurus": "Allosaurus Life Reconstruction.jpg", "parasaurolophus": "Life reconstruction of Parasaurolophus walkeri.png", "pachycephalosaurus": "Pachycephalosaurus Reconstruction.jpg", "iguanodon": "Iguanodon paleoart 2025.png", "carnotaurus": "Carnotaurus Reconstruction (2022).png", "giganotosaurus": "Giganotosaurus carolinii by durbed.jpg", "therizinosaurus": "Therizinosaurus Restoration.png", "triceratops": "Triceratops TD.png", "stegosaurus": "Stegosaurus stenops Life Reconstruction.png", "ankylosaurus": "Ankylosaurus magniventris reconstruction.png", "brachiosaurus": "Brachiosaurus NT new.jpg", "diplodocus": "202005 Diplodocus carnegii.png", "dilophosaurus": "Life reconstruction of Dilophosaurus wetherilli.png", "compsognathus": "Compsognathus Conty.png", "microraptor": "Microraptor Restoration.png", "styracosaurus": "Styracosaurus albertensis.png", "pteranodon": "202009 Pteranodon longiceps.png", "quetzalcoatlus": "Life restoration of a group of giant azhdarchids, Quetzalcoatlus northropi, foraging on a Cretaceous fern prairie.png", "mosasaurus": "Mosasaurus missouriensis NT.png", "elasmosaurus": "Elasmosaurus NT.jpg", "dimetrodon": "Dimetrodon NT2 small.jpg", "trex": "Tyrannosaurus-rex-Profile-steveoc86 (coloured).png", "takin": "Mishmi-Takin Budorcas taxicolor taxicolor Zoo Augsburg-07.jpg", "karleopari": "Irbis4.JPG", "kirmizipanda": "Red_Panda_(24986761703).jpg", "devpanda": "Grosser_Panda.JPG", "cita": "Male_cheetah_facing_left_in_South_Africa.jpg", "zurafa": "Giraffe_Mikumi_National_Park.jpg", "fil": "178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg", "gergedan": "109_Male_White_rhinoceros_walking_in_the_Kalahari_Desert_of_Namibia_Photo_by_Giles_Laurent.jpg", "suaygiri": "Portrait_Hippopotamus_in_the_water.jpg", "komodo": "202306_Varanus_komodoensis.jpg", "mavibalina": "Image-Blue Whale and Hector Dolphine Colored.jpg", "ahtapot": "Octopus2.jpg", "narval": "Pod Monodon monoceros.jpg", "kutupayisi": "Polar_Bear_-_Alaska_(cropped).jpg", "penguen": "Aptenodytes_forsteri_-Snow_Hill_Island,_Antarctica_-adults_and_juvenile-8.jpg", "fennek": "Fennec_Fox_Vulpes_zerda.jpg", "deve": "Camelus_dromedarius_in_Nuweiba.jpg", "jaguar": "Standing_jaguar.jpg", "tembel": "Bradypus.jpg", "bukalemun": "Panther_chameleon_(Furcifer_pardalis)_male_Nosy_Be.jpg", "karincayiyen": "Myresluger2.jpg", "kopekbaligi": "White_shark.jpg", "tazmanya": "Sarcophilus_harrisii_taranna.jpg", "kanguru": "Red_kangaroo_-_melbourne_zoo.jpg", "koala": "Koala_climbing_tree.jpg", "goril": "Male_gorilla_in_SF_zoo.jpg", "karbaykusu": "Bubo scandiacus (Linnaeus, 1758) Male.jpg", "yunus": "Tursiops_truncatus_01-cropped.jpg", "kapibara": "Capybaracropped.jpg", "lemur": "Ring tailed lemur and twins.jpg", "tapir": "Schabrackentapir_Tapirus_indicus_Tiergarten-Nuernberg-1.jpg", "trex_sk": "Tyrannosaurus_Rex_Holotype.jpg", "triceratops_sk": "LA-Triceratops_mount-2.jpg", "stegosaurus_sk": "Journal.pone.0138352.g001A.jpg", "brachiosaurus_sk": "Brachiosaurus_mount.jpg", "diplodocus_sk": "CM_Diplodocus.jpg", "argentinosaurus_sk": "Argentinosaurus_skeleton,_PLoS_ONE.png", "spinosaurus_sk": "FSAC-KK-11888.jpg", "velociraptor_sk": "Velociraptor_skeleton_white_background.jpg", "allosaurus_sk": "WLA_hmns_Allosaurus_White_Background.jpg", "parasaurolophus_sk": "FMNH_Parasaurolophus_fossil.jpg", "pachycephalosaurus_sk": "Pachycephalosaurus_wyomingensis_ROM.jpg", "iguanodon_sk": "Iguanodon_de_Bernissart_IRSNB_01.JPG", "carnotaurus_sk": "Carnotaurus,_Chlupáč_Museum,_Prague-2.jpg", "giganotosaurus_sk": "Giganotosaurus_at_Fernbank.jpg", "compsognathus_sk": "Compy.jpg", "styracosaurus_sk": "StyracosaurCMN2.jpg", "pteranodon_sk": "Pteranodon_amnh_martyniuk.jpg", "quetzalcoatlus_sk": "Quetzalcoatlus_northropi.jpg", "mosasaurus_sk": "Mosasaurus_hoffmannii_-_skeleton.jpg", "elasmosaurus_sk": "Elasomosaurus_Face_Clean.png", "dimetrodon_sk": "Dimetrodon_incisivum_01.jpg", "aslan": "020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg", "kaplan": "Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg", "leopar": "Leopard_(Panthera_pardus_pardus)_Kruger.jpg", "karakal": "Caracal_on_the_road,_early_morning_in_Kgalagadi_(36173878220)_(cropped).jpg", "orangutan": "Tanjung_Puting30477.jpg", "sempanze": "015_Chimpanzee_at_Kibale_forest_National_Park_Photo_by_Giles_Laurent.jpg", "mandril": "Mandrill_Albert_September_2015_Zoo_Berlin_(2).jpg", "bozayi": "GrizzlyBearJeanBeaufort.jpg", "orka": "Killerwhales_jumping.jpg", "timsah": "NileCrocodile.jpg", "flamingo": "010_Greater_flamingos_male_and_female_in_the_Camargue_during_mating_season_Photo_by_Giles_Laurent.jpg", "zebra": "Equus_quagga_burchellii_-_Etosha,_2014.jpg", "kentrosaurus": "Kentrosaurus TD.png", "pyroraptor": "Pyroraptor olympius reconstruction.png", "baryonyx": "Life reconstruction of Baryonyx walkeri.png", "sinoceratops": "Sinoceratops zhuchengensis.png"};
+</script>
+<script>
+"use strict";
+// ---------- vocab ----------
+const DIET={et:{i:"🥩",l:"Et"},ot:{i:"🌿",l:"Bitki"},hep:{i:"🍎🥩",l:"Her şey"},bocek:{i:"🐜",l:"Böcek"}};
+const HAB={orman:{i:"🌳",l:"Orman",loc:"ormanda"},savan:{i:"🌾",l:"Savan",loc:"savanda"},col:{i:"🏜️",l:"Çöl",loc:"çölde"},kutup:{i:"❄️",l:"Kutup",loc:"kutupta"},deniz:{i:"🌊",l:"Deniz",loc:"denizde"},su:{i:"🏞️",l:"Nehir ve göl",loc:"nehirlerde ve göllerde"},dag:{i:"🏔️",l:"Dağ",loc:"dağlarda"}};
+const SIZE=[null,{i:"🐿️",l:"sincap"},{i:"🐈",l:"kedi"},{i:"🐕",l:"köpek"},{i:"🧍",l:"insan"},{i:"🐎",l:"at"},{i:"🚚",l:"kamyon"},{i:"✈️",l:"uçak"}];
+const ACT={gunduz:{i:"☀️",l:"Gündüz"},gece:{i:"🌙",l:"Gece"}};
+const AVATARS=["🦊","🦖","🐙","🦉"];
+const PRAISE=["Evet!","Harika!","Süper!","Aferin!","Bravo!","Çok güzel!"];
+const OOPS=["Hoppala! Bu değil, bir daha dene!","Ups! Başka birini seç!","Az kaldı! Bir daha bak!","Hihi, o değil! Tekrar dene!"];
+const TEST_LINE="Merhaba! Ben Hayvan Kâşifi. Velosiraptor, Pakisefalosorus, Ornitorenk.";
+const OOPS_PHOTO=["Hoppala!","Ups!","Hihi, o değil!"];const STICKERS=["🙈","🤪","🙃","😜","🤭"];
+const WORLDS={a:{list:ANIMALS,past:false},d:{list:DINOS,past:true}};
+const BYID={};ANIMALS.forEach(c=>{c.w="a";BYID[c.id]=c});DINOS.forEach(c=>{c.w="d";BYID[c.id]=c});
+const sayName=c=>c.say||c.name;
+const img=(c,sk)=>{const f=`img/${c.id}${sk?"_sk":""}.jpg`;return f+"?"+((window.FV||{})[f]||"")};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pic=(src,extra="")=>`<div class="pic"><img src="${src}" alt="" decoding="async" ${extra}></div>`;
+const qm=w=>{const v=(w.toLocaleLowerCase("tr").match(/[aıoueiöü]/g)||["e"]).pop();return w+" "+({a:"mı",ı:"mı",o:"mu",u:"mu",e:"mi",i:"mi",ö:"mü",ü:"mü"}[v])+"?"};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+
+// ---------- sentences ----------
+const S={
+  diet(c){const p=WORLDS[c.w].past,n=sayName(c),y=p?"yerdi":"yer";
+    return {et:`${n} et ${y}.`,ot:`${n} bitki ${y}: ot, yaprak, meyve.`,hep:`${n} hem bitki hem et ${y}. Yani her şeyi ${y}.`,bocek:`${n} böcek ${y}.`}[c.diet]},
+  hab(c){return `${sayName(c)} ${c.hab.map(h=>HAB[h].loc).join(" ve ")} yaşar.`},
+  size(c){const p=WORLDS[c.w].past,s=SIZE[c.size];return `${sayName(c)} ${s.l} kadar ${c.size<=2?"küçük":"büyük"}${p?"tü":"tür"}.`},
+  act(c){return c.act==="gece"?`${sayName(c)} gece uyanıktır, gündüz uyur.`:`${sayName(c)} gündüz uyanıktır, gece uyur.`},
+};
+
+// weight compared to things a child knows: the first unit it is at least as heavy as
+const WUNITS=[{i:"🐘",l:"fil",kg:6000},{i:"🚗",l:"araba",kg:1500},{i:"🦁",l:"aslan",kg:190},{i:"🧒",l:"çocuk",kg:20},{i:"🐈",l:"kedi",kg:4},{i:"🐔",l:"tavuk",kg:2}];
+const NUMS={0.5:"yarım",1:"bir",1.5:"bir buçuk",2:"iki",2.5:"iki buçuk",3:"üç",3.5:"üç buçuk",4:"dört",4.5:"dört buçuk",5:"beş",5.5:"beş buçuk",6:"altı",7:"yedi",8:"sekiz",9:"dokuz",10:"on",11:"on bir",12:"on iki"};
+function weight(c){if(!c.kg)return null;
+  for(const u of WUNITS){let n=Math.round(c.kg/u.kg*2)/2;if(n>=1||u===WUNITS[WUNITS.length-1]){if(n>6)n=Math.round(n);n=Math.max(.5,Math.min(12,n));
+    const p=WORLDS[c.w].past;
+    return {u,n,html:`<span class="wt">${u.i.repeat(Math.floor(n))}${n%1?`<span class="half">${u.i}</span>`:""}</span>`,t:`${sayName(c)} ${NUMS[n]} ${u.l} kadar ağır${p?"dı":"dır"}.`}}}}
+
+// ---------- storage ----------
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let profiles=store.get("hk_profiles",{});
+let who="p1";
+function prof(){if(!profiles[who])profiles[who]={seen:{a:[],d:[]},stars:{},level:1,streak:0};return profiles[who]}
+function save(){store.set("hk_profiles",profiles)}
+
+// ---------- speech ----------
+const TTS={ok:"speechSynthesis" in window,voice:null};
+function pickVoice(){if(!TTS.ok)return;const vs=speechSynthesis.getVoices().filter(v=>/^tr/i.test(v.lang));TTS.voice=vs.find(v=>/premium|enhanced|geliştirilmiş/i.test(v.name))||vs.find(v=>/yelda/i.test(v.name))||vs[0]||null}
+if(TTS.ok){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+// Recorded voice clips (voice/<hash>.mp3) are used when present; otherwise the device's Turkish voice.
+const VOICE=window.VOICE||{};
+const vh=t=>{let x=2166136261;for(const ch of t){x^=ch.codePointAt(0);x=Math.imul(x,16777619)>>>0}return x.toString(16)};
+const clips={};let src=null;
+function clip(t){const k=vh(t);if(!VOICE[k])return null;
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  return clips[k]=clips[k]||fetch(`voice/${k}.mp3?${(window.FV||{})[`voice/${k}.mp3`]||""}`).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).catch(()=>null)}
+let tok=0;
+function hush(){tok++;if(src){try{src.stop()}catch(e){}src=null}if(TTS.ok)try{speechSynthesis.cancel()}catch(e){}}
+function say(parts,done){
+  hush();const my=tok;let i=0;
+  const next=()=>{
+    if(my!==tok)return;
+    if(i>=parts.length){done&&done();return}
+    const p=typeof parts[i]==="string"?{t:parts[i]}:parts[i];i++;
+    p.on&&p.on();
+    let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(fb);p.off&&p.off();if(my===tok)setTimeout(next,220)};
+    let fb=setTimeout(end,2600+p.t.length*110);
+    const c=clip(p.t);
+    if(c){c.then(buf=>{if(my!==tok||fin)return;if(!buf){speak();return}clearTimeout(fb);fb=setTimeout(end,buf.duration*1000+1500);
+        if(AC.state==="suspended")AC.resume();src=AC.createBufferSource();src.buffer=buf;src.connect(AC.destination);src.onended=end;src.start()});return}
+    speak();
+    function speak(){if(TTS.ok){const u=new SpeechSynthesisUtterance(p.t);u.lang="tr-TR";if(TTS.voice)u.voice=TTS.voice;u.rate=.95;u.pitch=1;u.onend=end;u.onerror=end;try{speechSynthesis.speak(u)}catch(e){}}}
+  };
+  next();
+}
+// ---------- sfx ----------
+let AC=null;
+function sfx(kind){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
+  if(kind==="no"){const o=AC.createOscillator(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain(),t=AC.currentTime;
+    o.type="sine";o.frequency.setValueAtTime(320,t);o.frequency.exponentialRampToValueAtTime(140,t+.45);l.frequency.value=18;lg.gain.value=40;l.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(AC.destination);o.start(t);l.start(t);o.stop(t+.55);l.stop(t+.55);return}
+  const notes=kind==="ok"?[660,880,1320]:[523,659,784,1046];
+  notes.forEach((f,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=kind==="no"?"triangle":"sine";o.frequency.value=f;
+    const t=AC.currentTime+k*.11;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.4)})}catch(e){}}
+function burst(el){const r=el.getBoundingClientRect();for(let k=0;k<16;k++){const s=document.createElement("span");s.className="fx";s.textContent=rnd(["⭐","✨","🎉","🌟"]);
+  s.style.left=r.left+r.width/2+"px";s.style.top=r.top+r.height/2+"px";s.style.setProperty("--dx",(Math.random()*500-250)+"px");s.style.setProperty("--dy",(Math.random()*-400-60)+"px");s.style.setProperty("--r",(Math.random()*360)+"deg");
+  document.body.appendChild(s);setTimeout(()=>s.remove(),1200)}}
+
+// ---------- render helpers ----------
+const app=document.getElementById("app");
+let handlers={};
+function view(html,h){hush();handlers=h||{};app.innerHTML=html;app.querySelectorAll("img").forEach(im=>im.addEventListener("error",()=>{im.replaceWith(Object.assign(document.createElement("div"),{textContent:"🐾",style:"font-size:80px;display:grid;place-items:center;height:100%"}))}))}
+app.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const f=handlers[b.dataset.a];f&&f(b.dataset.v,b,e)});
+const homeBtn=`<button class="btn icon" data-a="home" aria-label="Ana ekran">🏠</button>`;
+const sayBtn=`<button class="btn icon" data-a="again" aria-label="Tekrar dinle">🔊</button>`;
+function preload(list){list.forEach(src=>{const i=new Image();i.src=src})}
+
+// ---------- screens ----------
+function start(){
+  document.body.classList.remove("dino");
+  view(`<div class="screen start">
+    <h1 class="logo">Hayvan Kâşifi</h1>
+    <button class="btn avatar play" data-a="pick" aria-label="Başla">▶️</button>
+    <button class="btn corner" data-a="parent" aria-label="Ebeveyn köşesi">⚙️</button></div>`,
+  {pick(){prof();save();sfx("ok");home(true)},parent});
+}
+function home(greet){
+  document.body.classList.remove("dino");
+  const P=prof();
+  const card=(w,cls,lab)=>{const L=WORLDS[w].list,seen=P.seen[w].length,pics=shuffle(L).slice(0,3);
+    return `<button class="btn world ${cls}" data-a="go" data-v="${w}"><div class="pics">${pics.map(c=>`<img src="${img(c)}" alt="">`).join("")}</div>
+    <div class="label">${lab}</div><div class="meter"><i style="width:${Math.round(seen/L.length*100)}%"></i></div><div class="count">${seen} / ${L.length}</div></button>`};
+  view(`<div class="screen">
+    <div class="bar"><div class="grow"></div>
+      <button class="btn icon" data-a="album" aria-label="Albüm">📖</button>${sayBtn}</div>
+    <div class="worlds">${card("a","anim","🐾 🦁")}${card("d","dinow","🦖 🦕")}</div></div>`,
+  {go(w){sfx("ok");round(w)},album:()=>album("a"),again:()=>say(["Ne oynamak istersin? Hayvanlar mı, dinozorlar mı?"])});
+  if(greet)say(["Merhaba kâşif! Hayvanlar mı, dinozorlar mı?"]);
+}
+
+// ---------- learn card ----------
+function factRows(c){
+  const rows=[];const d=DIET[c.diet];
+  rows.push({k:"diet",ic:d.i,txt:d.l,t:S.diet(c)});
+  if(c.hab)rows.push({k:"hab",ic:c.hab.map(h=>HAB[h].i).join(""),txt:c.hab.map(h=>HAB[h].l).join(" · "),t:S.hab(c)});
+  rows.push({k:"size",ic:SIZE[c.size].i,txt:SIZE[c.size].l[0].toUpperCase()+SIZE[c.size].l.slice(1)+" kadar",t:S.size(c)});
+  if(c.act)rows.push({k:"act",ic:ACT[c.act].i,txt:ACT[c.act].l,t:S.act(c)});
+  const wt=weight(c);if(wt)rows.push({k:"kg",ic:"⚖️",html:wt.html,t:wt.t});
+  if(c.w==="d")rows.push({k:"dino",ic:c.dino?"🦖":"🚫",txt:c.dino?"Dinozor":"Dinozor değil",t:c.dino?`${sayName(c)} bir dinozordu.`:`Dikkat! ${sayName(c)} dinozor değil.`});
+  rows.push({k:"fact",ic:"⭐",txt:c.fact,t:c.fact});
+  return rows;
+}
+function learnCard(c,{dots="",onNext,onBack}){
+  document.body.classList.toggle("dino",c.w==="d");
+  const rows=factRows(c);
+  view(`<div class="screen">
+    <div class="learn">
+      <div class="photo">${pic(img(c))}${c.w==="d"&&!c.dino?`<div class="badge">🚫🦖</div>`:""}</div>
+      <div class="info"><button class="name" data-a="row" data-v="name">${esc(c.name)}</button>
+        ${rows.map((r,k)=>`<button class="fact" data-a="row" data-v="${k}"><span class="ic">${r.ic}</span><span>${r.html||esc(r.txt)}</span></button>`).join("")}</div>
+    </div>
+    <div class="nav">${onBack?`<button class="btn icon" data-a="back" aria-label="Geri">⬅️</button>`:homeBtn}
+      <div class="dots">${dots}</div>${sayBtn}<button class="btn next" data-a="next" aria-label="İleri">➡️</button></div></div>`,
+  {home:confirmHome,back:onBack,next:onNext,again:narrate,row(v){
+    if(v==="name")return say([{t:`${sayName(c)}`,...hl(app.querySelector(".name"))}]);
+    const el=app.querySelectorAll(".fact")[+v];say([{t:rows[+v].t,...hl(el)}])}});
+  function hl(el){return {on:()=>el.classList.add("on"),off:()=>el.classList.remove("on")}}
+  function narrate(){const nb=app.querySelector(".next");nb&&nb.classList.remove("ready");const facts=app.querySelectorAll(".fact");
+    say([{t:`Bu bir ${sayName(c)}.`,...hl(app.querySelector(".name"))},...rows.map((r,k)=>({t:r.t,...hl(facts[k])}))],()=>{nb&&nb.classList.add("ready")})}
+  setTimeout(narrate,350);
+}
+
+// ---------- round ----------
+let R=null;
+function round(w){
+  const P=prof(),L=WORLDS[w].list,seen=P.seen[w];
+  const unseen=learnOrder(w).filter(c=>!seen.includes(c.id));
+  const teach=unseen.slice(0,3);
+  const review=shuffle(L.filter(c=>seen.includes(c.id))).slice(0,teach.length?2:7);
+  const qs=[];
+  teach.forEach(c=>{qs.push(makeQ(c,factType(c,true)));qs.push(makeQ(c,rnd(["name","zoom"])))});
+  review.forEach(c=>qs.push(makeQ(c,rnd(["name","zoom",factType(c),factType(c)]))));
+  // spread: avoid same creature twice in a row
+  let order=shuffle(qs);for(let k=1;k<order.length;k++){if(order[k].c===order[k-1].c){const j=order.findIndex((q,m)=>m>k&&q.c!==order[k].c&&(!order[m+1]||order[m+1].c!==q.c));if(j>0)[order[k],order[j]]=[order[j],order[k]]}}
+  R={w,teach,qs:order.filter(Boolean),i:0,score:0,res:[]};
+  // this round's pictures now; the next round's in the background
+  preload([...new Set(R.qs.flatMap(q=>[q.cue&&q.cue.img,...q.opts.map(o=>o.img)]).filter(Boolean))]);
+  setTimeout(()=>preload(unseen.slice(3,6).map(c=>img(c))),4000);
+  if(teach.length)teachStep(0);else quizStep();
+}
+// each player meets the creatures in one fixed shuffled order (real dinosaurs before the "not a dinosaur" ones)
+function learnOrder(w){const P=prof();P.order=P.order||{};const L=WORLDS[w].list;
+  let o=(P.order[w]||[]).filter(id=>BYID[id]);const missing=L.filter(c=>!o.includes(c.id)).map(c=>c.id);
+  if(!o.length){let sh=shuffle(L);if(w==="d")sh=sh.filter(c=>c.dino).concat(sh.filter(c=>!c.dino));o=sh.map(c=>c.id)}else o=o.concat(shuffle(missing));
+  P.order[w]=o;save();return o.map(id=>BYID[id])}
+function factType(c,first){
+  const t=c.w==="a"?["diet","diet","hab","size",...(c.act?["act"]:[])]:["diet","diet","size",...(c.dino?[]:["dino","dino"]),...(window.SKEL||[]).includes(c.id)?["skel"]:[]];
+  if(c.w==="d"&&Math.random()<.2)t.push("dino");
+  return rnd(t);
+}
+function teachStep(k){
+  const c=R.teach[k];
+  const dots=R.teach.map((_,m)=>`<span class="pip ${m===k?"now":m<k?"good":""}"></span>`).join("");
+  learnCard(c,{dots,onNext(){const P=prof();if(!P.seen[R.w].includes(c.id))P.seen[R.w].push(c.id);save();sfx("ok");
+    if(k+1<R.teach.length)teachStep(k+1);else{say(["Şimdi sorular! Hazır mısın?"],()=>quizStep());setTimeout(()=>{},0)}}});
+}
+function others(c,n,filter){return shuffle(WORLDS[c.w].list.filter(o=>o.id!==c.id&&(!filter||filter(o)))).slice(0,n)}
+// wrong answers that look like the right one: same family first, then same habitat / food / size
+function similar(c,n,filter){
+  const sc=o=>(o.grp===c.grp?6:0)+((o.hab||[]).some(h=>(c.hab||[]).includes(h))?1:0)+(o.diet===c.diet?1:0)+(Math.abs(o.size-c.size)<=1?1:0)+(o.dino===c.dino?1:0)+Math.random()*1.5;
+  return WORLDS[c.w].list.filter(o=>o.id!==c.id&&(!filter||filter(o))).map(o=>[sc(o),o]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]);
+}
+function makeQ(c,type){
+  const P=prof(),n=P.level>=2?4:3,N=sayName(c);
+  const photoOpts=list=>shuffle(list).map(o=>({key:o.id,img:img(o)}));
+  switch(type){
+    case "name":return {c,type,prompt:`Hangisi ${N}?`,again:`${N} hangisi?`,opts:photoOpts([c,...similar(c,n-1)]),ans:c.id,ok:`Bu ${N}.`};
+    case "zoom":return {c,type,prompt:`Yakından bak! Bu kim?`,cue:{img:img(c),zoom:true},opts:photoOpts([c,...similar(c,n-1)]),ans:c.id,ok:`Bu ${N}.`};
+    case "skel":return {c,type,prompt:`Bu iskelet kimin?`,cue:{img:img(c,true)},opts:photoOpts([c,...similar(c,n-1,o=>o.dino)]),ans:c.id,ok:`Bu ${N} iskeleti.`};
+    case "diet":{let keys=c.w==="d"?["et","ot"]:shuffle([c.diet,...shuffle(Object.keys(DIET).filter(k=>k!==c.diet)).slice(0,n-1)]);
+      if(c.w==="d")keys=["et","ot"];
+      return {c,type,prompt:`${N} ne ${c.w==="d"?"yerdi":"yer"}?`,cue:{img:img(c)},opts:keys.map(k=>({key:k,ic:DIET[k].i,lab:DIET[k].l})),ans:c.diet,ok:S.diet(c),read:keys.map(k=>qm(DIET[k].l))}}
+    case "hab":{const wrong=shuffle(Object.keys(HAB).filter(h=>!c.hab.includes(h))).slice(0,n-1);const keys=shuffle([rnd(c.hab),...wrong]);
+      return {c,type,prompt:`${N} nerede yaşar?`,cue:{img:img(c)},opts:keys.map(k=>({key:k,ic:HAB[k].i,lab:HAB[k].l})),ans:keys.find(k=>c.hab.includes(k)),ok:S.hab(c),read:keys.map(k=>qm(HAB[k].l))}}
+    case "act":return {c,type,prompt:`${N} ne zaman uyanık? Gece mi, gündüz mü?`,cue:{img:img(c)},opts:["gunduz","gece"].map(k=>({key:k,ic:ACT[k].i,lab:ACT[k].l})),ans:c.act,ok:S.act(c)};
+    case "dino":return {c,type,prompt:`${N} bir dinozor mu?`,cue:{img:img(c)},opts:[{key:"y",ic:"👍",lab:"Evet"},{key:"n",ic:"👎",lab:"Hayır"}],ans:c.dino?"y":"n",ok:c.dino?`${N} bir dinozor.`:`${N} dinozor değil. ${c.fact.replace(/ ?Dinozor değildir!/,"")}`};
+    case "size":{const o=others(c,1,x=>Math.abs(x.size-c.size)>=2)[0];if(!o)return makeQ(c,"diet");const big=o.size>c.size?o:c;
+      return {c,type,prompt:`Hangisi daha büyük?`,opts:photoOpts([c,o]),ans:big.id,ok:`${sayName(big)} daha büyük.`}}
+  }
+}
+function quizStep(){
+  if(R.i>=R.qs.length)return finish();
+  const q=R.qs[R.i];document.body.classList.toggle("dino",R.w==="d");
+  const pips=R.qs.map((_,m)=>`<span class="pip ${m===R.i?"now":R.res[m]===1?"good":R.res[m]===0?"meh":""}"></span>`).join("");
+  const cue=q.cue?`<div class="cue"><div class="frame">${q.cue.zoom?`<img class="zoom" src="${q.cue.img}" alt="" style="transform:scale(3.4);transform-origin:${30+Math.random()*40}% ${30+Math.random()*40}%">`:pic(q.cue.img)}${q.cue.zoom?"":`<span class="q">?</span>`}</div></div>`:"";
+  const opt=o=>o.img?`<button class="btn opt" data-a="pick" data-v="${o.key}">${pic(o.img)}<span class="cap"></span></button>`
+                    :`<button class="btn opt ic" data-a="pick" data-v="${o.key}">${o.ic}<span>${esc(o.lab)}</span></button>`;
+  let tries=0,done=false;
+  view(`<div class="screen"><div class="bar">${homeBtn}<div class="grow">${pips}</div>${sayBtn}</div>
+    <div class="quiz ${q.cue?"":"big"}">${cue}<div class="opts ${q.opts[0].img?"ph":""}">${q.opts.map(opt).join("")}</div></div></div>`,
+  {home:confirmHome,again:ask,pick(v,el){
+    if(done)return;
+    if(v===q.ans){done=true;el.classList.add("right");sfx("ok");burst(el);
+      const fr=app.querySelector(".cue img.zoom");if(fr)fr.style.transform="scale(1)";
+      if(tries===0){R.score++;const P=prof();P.stars[q.c.id]=(P.stars[q.c.id]||0)+1;save()}
+      R.res[R.i]=tries===0?1:0;
+      say([rnd(PRAISE),q.ok],()=>{R.i++;quizStep()});
+    }else{tries++;sfx("no");el.classList.add("wrong");
+      const st=document.createElement("span");st.className="sticker";st.textContent=rnd(STICKERS);el.appendChild(st);
+      const who=BYID[v];
+      if(who){const cap=el.querySelector(".cap");if(cap)cap.textContent=who.name;
+        say([`${rnd(OOPS_PHOTO)} Bu ${sayName(who)}.`,q.again||"Bir daha bak!"])}
+      else say([rnd(OOPS)]);
+    }
+  }});
+  function ask(){const els=[...app.querySelectorAll(".opt")];const parts=[q.prompt];
+    if(q.read)q.read.forEach((t,k)=>parts.push({t,on:()=>els[k].classList.add("lit"),off:()=>els[k].classList.remove("lit")}));
+    say(parts)}
+  setTimeout(ask,300);
+}
+function finish(){
+  const n=R.qs.length,s=R.score,ratio=n?s/n:0,P=prof();
+  if(ratio>=.8){P.streak++;if(P.streak>=2&&P.level<2){P.level=2}}else P.streak=0;save();
+  const starN=ratio>=.85?3:ratio>=.5?2:1;
+  view(`<div class="screen result">
+    <div class="stars">${[0,1,2].map(k=>`<span class="${k<starN?"":"off"}">⭐</span>`).join("")}</div>
+    ${R.teach.length?`<div class="newcards">${R.teach.map((c,k)=>`<img src="${img(c)}" alt="${esc(c.name)}" style="animation-delay:${.3+k*.25}s">`).join("")}</div>`:""}
+    <div class="row"><button class="btn" data-a="more" aria-label="Devam">▶️</button><button class="btn" data-a="album" aria-label="Albüm">📖</button><button class="btn" data-a="home" aria-label="Ana ekran">🏠</button></div></div>`,
+  {more:()=>round(R.w),album:()=>album(R.w),home:()=>home()});
+  sfx("win");burst(app.querySelector(".stars"));
+  say([rnd(["Harikasın!","Süpersin!","Çok iyi!"]),...(R.teach.length?["Yeni kartlar albümüne eklendi!"]:[]),"Devam mı?"]);
+}
+function confirmHome(){home()}
+
+// ---------- album ----------
+function album(w){
+  document.body.classList.toggle("dino",w==="d");
+  const P=prof(),L=WORLDS[w].list;
+  const tiles=L.map(c=>P.seen[w].includes(c.id)
+    ?`<button class="btn tile" data-a="open" data-v="${c.id}"><div class="tp">${pic(img(c),'loading="lazy"')}</div><b>${esc(c.name)}</b>${P.stars[c.id]?`<span class="st">${"⭐".repeat(Math.min(3,P.stars[c.id]))}</span>`:""}</button>`
+    :`<div class="tile locked" aria-hidden="true">?</div>`).join("");
+  view(`<div class="screen"><div class="bar">${homeBtn}<div class="grow" style="justify-content:flex-start"><div class="tabs">
+      <button class="btn tab ${w==="a"?"sel":""}" data-a="tab" data-v="a">🐾</button><button class="btn tab ${w==="d"?"sel":""}" data-a="tab" data-v="d">🦖</button></div></div>
+      <span class="count">${P.seen[w].length} / ${L.length}</span></div>
+    <div class="grid">${tiles}</div></div>`,
+  {home:()=>home(),tab:v=>album(v),open(id){const c=BYID[id];learnCard(c,{onBack:()=>album(w),onNext:()=>{const list=L.filter(x=>P.seen[w].includes(x.id));const k=list.indexOf(c);handlers.open(list[(k+1)%list.length].id)}})}});
+  if(!P.seen[w].length)say(["Albümün henüz boş. Oynadıkça kartlar burada birikecek!"]);
+}
+
+// ---------- parent corner ----------
+function parent(){
+  const sheet=document.createElement("div");sheet.className="sheet";
+  const cr=window.CREDITS||{};
+  sheet.innerHTML=`<div class="box"><h2>Ebeveyn köşesi</h2>
+    <p>Ses: iPad'in kendi Türkçe sesi kullanılır. Daha doğal bir ses için iPad'de Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler → Türkçe bölümünden geliştirilmiş (Enhanced) bir ses indirebilirsiniz.</p>
+    <p>Şu anki ses: <b>${TTS.voice?esc(TTS.voice.name):"Türkçe ses bulunamadı"}</b></p>
+    <p><button class="plain" id="test">Sesi dene</button> <button class="plain danger" id="reset">İlerlemeyi sıfırla</button> <button class="plain" id="close">Kapat</button></p>
+    <p>Fotoğraflar Wikimedia Commons'tan alınmıştır (her biri kendi serbest lisansıyla):</p>
+    <ul>${Object.entries(cr).map(([id,f])=>`<li>${esc((BYID[id.replace("_sk","")]||{name:id}).name+(id.endsWith("_sk")?" (iskelet)":""))}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f)}</a></li>`).join("")}</ul></div>`;
+  document.body.appendChild(sheet);
+  let armed=false;
+  sheet.addEventListener("click",e=>{
+    if(e.target===sheet||e.target.id==="close")sheet.remove();
+    if(e.target.id==="test")say([TEST_LINE]);
+    if(e.target.id==="reset"){if(!armed){armed=true;e.target.textContent="Emin misiniz? Tekrar dokunun";return}profiles={};save();e.target.textContent="Sıfırlandı";}
+  });
+}
+// every line the game can say, for generating recorded clips
+function allLines(){
+  const L=new Set(["Merhaba kâşif! Hayvanlar mı, dinozorlar mı?","Ne oynamak istersin? Hayvanlar mı, dinozorlar mı?","Şimdi sorular! Hazır mısın?",
+    "Albümün henüz boş. Oynadıkça kartlar burada birikecek!","Yakından bak! Bu kim?","Bu iskelet kimin?","Hangisi daha büyük?","Bir daha bak!",
+    "Harikasın!","Süpersin!","Çok iyi!","Yeni kartlar albümüne eklendi!","Devam mı?",TEST_LINE,...PRAISE,...OOPS,...OOPS_PHOTO,
+    ...Object.values(DIET).map(d=>qm(d.l)),...Object.values(HAB).map(d=>qm(d.l))]);
+  Object.values(BYID).forEach(c=>{const N=sayName(c),d=c.w==="d";
+    [`Bu bir ${N}.`,N,`Bu ${N}.`,`Hangisi ${N}?`,`${N} hangisi?`,`${N} ne ${d?"yerdi":"yer"}?`,`${N} daha büyük.`,...factRows(c).map(r=>r.t),...OOPS_PHOTO.map(o=>`${o} Bu ${N}.`)].forEach(t=>L.add(t));
+    L.add(S.diet(c));
+    if(d){L.add(`${N} bir dinozor mu?`);L.add(`Bu ${N} iskeleti.`);L.add(c.dino?`${N} bir dinozor.`:`${N} dinozor değil. ${c.fact.replace(/ ?Dinozor değildir!/,"")}`)}
+    else{L.add(`${N} nerede yaşar?`);L.add(S.hab(c));if(c.act){L.add(`${N} ne zaman uyanık? Gece mi, gündüz mü?`);L.add(S.act(c))}}
+  });
+  return [...L];
+}
+start();
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
