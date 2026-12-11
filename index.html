@@ -312,7 +312,13 @@ function clip(t){const k=vh(t);if(!VOICE[k])return null;
   AC=AC||new (window.AudioContext||window.webkitAudioContext)();
   return clips[k]=clips[k]||fetch(`voice/${k}.mp3?${(window.FV||{})[`voice/${k}.mp3`]||""}`).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).catch(()=>null)}
 let tok=0;
-function hush(){tok++;if(src){try{src.stop()}catch(e){}src=null}if(TTS.ok)try{speechSynthesis.cancel()}catch(e){}}
+function hush(){tok++;if(src){try{src.stop()}catch(e){}src=null}if(TTS.ok)try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}}
+// iPhone/iPad: play sound even when the silent switch is on, and wake speech + audio inside the first tap
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();const b=AC.createBuffer(1,1,22050),n=AC.createBufferSource();n.buffer=b;n.connect(AC.destination);n.start(0)}catch(e){}
+  try{if(TTS.ok){pickVoice();speechSynthesis.resume();const u=new SpeechSynthesisUtterance(" ");u.volume=0;u.lang="tr-TR";speechSynthesis.speak(u)}}catch(e){}
+}
 function say(parts,done){
   hush();const my=tok;let i=0;
   const next=()=>{
@@ -326,7 +332,7 @@ function say(parts,done){
     if(c){c.then(buf=>{if(my!==tok||fin)return;if(!buf){speak();return}clearTimeout(fb);fb=setTimeout(end,buf.duration*1000+1500);
         if(AC.state==="suspended")AC.resume();src=AC.createBufferSource();src.buffer=buf;src.connect(AC.destination);src.onended=end;src.start()});return}
     speak();
-    function speak(){if(TTS.ok){const u=new SpeechSynthesisUtterance(p.t);u.lang="tr-TR";if(TTS.voice)u.voice=TTS.voice;u.rate=.95;u.pitch=1;u.onend=end;u.onerror=end;try{speechSynthesis.speak(u)}catch(e){}}}
+    function speak(){if(TTS.ok){const u=new SpeechSynthesisUtterance(p.t);u.lang="tr-TR";if(TTS.voice)u.voice=TTS.voice;u.rate=.95;u.pitch=1;u.onend=end;u.onerror=end;try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}}}
   };
   next();
 }
@@ -359,7 +365,7 @@ function start(){
     <h1 class="logo">Hayvan Kâşifi</h1>
     <button class="btn avatar play" data-a="pick" aria-label="Başla">▶️</button>
     <button class="btn corner" data-a="parent" aria-label="Ebeveyn köşesi">⚙️</button></div>`,
-  {pick(){prof();save();sfx("ok");home(true)},parent});
+  {pick(){unlockAudio();prof();save();sfx("ok");setTimeout(()=>home(true),150)},parent});
 }
 function home(greet){
   document.body.classList.remove("dino");
