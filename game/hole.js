@@ -222,8 +222,21 @@ function holeGame(mapId,timed){
       if(got===mission.n){siren();H.badges++;save();say([COUNT_WORDS[got-1],"Görev tamam! Rozet kazandın!"]);burst(app.querySelector(".mission"))}
       else say([COUNT_WORDS[got-1]])}
     else if(!said.has(key)&&!speaking&&now>nextName){said.add(key);nextName=now+1600;say([(o.k.say||o.k.tr)+"!",{t:o.k.en+"!",lang:"en-US"}])}
-    else pop(o.r);
+    else gulpSound(o,now);
   }
+  let chain=0,lastGulp=0,noise=null;const SCALE=[0,2,4,5,7,9,11,12,14,16];
+  function gulpSound(o,now){chain=now-lastGulp<450?Math.min(chain+1,SCALE.length-1):0;lastGulp=now;
+    try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,c=o.k.c||[],up=Math.pow(2,SCALE[chain]/12);
+      const tone=(type,f1,f2,len,vol)=>{const os=AC.createOscillator(),g=AC.createGain();os.type=type;os.frequency.setValueAtTime(f1,t);os.frequency.exponentialRampToValueAtTime(f2,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len+.04);os.connect(g).connect(AC.destination);os.start(t);os.stop(t+len+.06)};
+      const base=Math.max(150,720-o.r*3.2)*up;
+      if(c.includes("hayvan"))tone("sine",base*1.6,base*2.4,.09,.1);
+      else if(c.includes("seker")){if(!noise){noise=AC.createBuffer(1,AC.sampleRate*.12,AC.sampleRate);const dd=noise.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=(Math.random()*2-1)*(1-i/dd.length)}
+        const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=noise;f.type="bandpass";f.frequency.value=2200*up;g.gain.value=.25;n.connect(f).connect(g).connect(AC.destination);n.start(t)}
+      else if(c.includes("tasit")){tone("square",base*.9,base*.9,.07,.05);setTimeout(()=>{try{const t2=AC.currentTime,os=AC.createOscillator(),g=AC.createGain();os.type="square";os.frequency.value=base*1.2;g.gain.setValueAtTime(.05,t2);g.gain.exponentialRampToValueAtTime(.001,t2+.1);os.connect(g).connect(AC.destination);os.start(t2);os.stop(t2+.12)}catch(_){}},80)}
+      else tone("sine",base,base*.35,.16,.12);
+    }catch(_){}}
+  function confettiAt(x,y){const host=app.querySelector(".hole-screen");if(!host)return;for(let k=0;k<18;k++){const sp=document.createElement("span");sp.className="fx";sp.textContent=rnd(["⭐","✨","🎉","🌟"]);
+    sp.style.left=x+"px";sp.style.top=y+"px";sp.style.setProperty("--dx",(Math.random()*500-250)+"px");sp.style.setProperty("--dy",(Math.random()*-400-60)+"px");sp.style.setProperty("--r",(Math.random()*360)+"deg");host.appendChild(sp);setTimeout(()=>sp.remove(),1200)}}
   function pop(r){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
     o.type="sine";o.frequency.setValueAtTime(Math.max(140,700-r*3),t);o.frequency.exponentialRampToValueAtTime(90,t+.18);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.22)}catch(_){}}
   function siren(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type="triangle";
@@ -233,7 +246,8 @@ function holeGame(mapId,timed){
   function update(dt,now){
     // the drawn size follows the real size smoothly, and the camera follows the drawn size slowly: no jumps
     hole.Rd+=(hole.R-hole.Rd)*Math.min(1,dt*3);
-    const target=cw/Math.min(Math.max(hole.Rd*15,750),HOLE_W*1.05);scale+=(target-scale)*Math.min(1,dt*1.2);
+    const step=[28,48,75,110,155,205,250].filter(v=>v<=hole.R).pop()||28;
+    const target=cw/Math.min(Math.max(step*1.25*15,750),HOLE_W*1.05);scale+=(target-scale)*Math.min(1,dt*1.6);
     if(finger){const w=toWorld(finger.x,finger.y),dx=w.x-hole.x,dy=w.y-hole.y,d=Math.hypot(dx,dy);
       if(d>2){const max=620/scale,sp=Math.min(max,d*5);const st=Math.min(d,sp*dt);hole.x+=dx/d*st;hole.y+=dy/d*st;hole.lx+=(dx/d-hole.lx)*Math.min(1,dt*6);hole.ly+=(dy/d-hole.ly)*Math.min(1,dt*6)}}
     hole.x=Math.max(hole.R*.5,Math.min(HOLE_W-hole.R*.5,hole.x));hole.y=Math.max(hole.R*.5,Math.min(HOLE_H-hole.R*.5,hole.y));
@@ -243,9 +257,9 @@ function holeGame(mapId,timed){
     const R=hole.R;
     for(const o of items){if(!o.alive)continue;const dx=o.x-hole.x,dy=o.y-hole.y;if(Math.abs(dx)>R+o.r||Math.abs(dy)>R+o.r)continue;
       const d=Math.hypot(dx,dy);
-      if(o.r<R*EAT){if(d<R-o.r*.35)swallow(o,now);if(over)return}
+      if(o.r<R*EAT){if(d<R-o.r*.35){if(o.r<R*.55||(o.teeter&&now-o.teeter>280))swallow(o,now);else if(!o.teeter)o.teeter=now}else o.teeter=0;if(over)return}
       else if(d<R+o.r*.3){o.wob=now;blockedAt=now;if(now>nextBoing){nextBoing=now+1800;sfx("no");if(!toldBig&&!speaking){toldBig=true;say(["Bu çok büyük! Halka kırmızı yanıyor. Önce küçük şeyleri yutup büyü!"])}}}}
-    while(tierIdx+1<TIERS.length&&TIERS[tierIdx+1].r<R*EAT){tierIdx++;tierEls[tierIdx].classList.add("on","pulse");sfx("win");const tl=TIERS[tierIdx].sib?`Artık ${acc(KIDS[sib].name)} yutabilirsin! En büyük hedef o!`:TIERS[tierIdx].say;if(tl)say([tl])}
+    while(tierIdx+1<TIERS.length&&TIERS[tierIdx+1].r<R*EAT){tierIdx++;tierEls[tierIdx].classList.add("on","pulse");sfx("win");confettiAt((hole.x-camX)*scale+cw/2,(hole.y-camY)*scale+ch/2);const tl=TIERS[tierIdx].sib?`Artık ${acc(KIDS[sib].name)} yutabilirsin! En büyük hedef o!`:TIERS[tierIdx].say;if(tl)say([tl])}
     if(R>H.best)H.best=R;
     if(timed){timeLeft-=dt;const s=Math.max(0,Math.ceil(timeLeft));if(s!==lastSec){lastSec=s;timerEl.firstChild.textContent=s;timerEl.style.setProperty("--p",(s/HOLE_TIME*100)+"%");
       if(s===10)say(["On saniye kaldı!"]);if(s<=5&&s>0)tick();if(s===0)end("time")}}
@@ -268,7 +282,9 @@ function holeGame(mapId,timed){
     // items on the ground, only those on screen
     for(const o of items){if(!o.alive)continue;if(o.x+o.r<l||o.x-o.r>r||o.y+o.r<t||o.y-o.r>b)continue;
       let x=o.x;if(now-o.wob<350)x+=Math.sin(now*.06)*o.r*.08*(1-(now-o.wob)/350);
-      const s=o.r*2.3;ctx.drawImage(sprite(o.k),x-s/2,o.y-s/2,s,s)}
+      const s=o.r*2.3;
+      if(o.teeter){const a=Math.atan2(hole.y-o.y,hole.x-o.x),k=Math.min(1,(now-o.teeter)/280);ctx.save();ctx.translate(x+Math.cos(a)*o.r*.25*k,o.y+Math.sin(a)*o.r*.25*k);ctx.rotate(Math.sin(now*.05)*.12*k+Math.cos(a)*.25*k);ctx.drawImage(sprite(o.k),-s/2,-s/2,s,s);ctx.restore();continue}
+      ctx.drawImage(sprite(o.k),x-s/2,o.y-s/2,s,s)}
     // hole dressed as the player's animal: fur and ears behind, the dark hole, the rim, a glowing ring (red under something too big)
     const hx=hole.x,hy=hole.y,Rd=hole.Rd,red=now-blockedAt<300,gp=Math.max(0,1-(now-gulpAt)/250);
     SKIN.back(ctx,hx,hy,Rd);
@@ -279,9 +295,16 @@ function holeGame(mapId,timed){
     ctx.lineWidth=rw*2.4;ctx.strokeStyle=`rgba(${ring},${red?.35:.22})`;ctx.beginPath();ctx.arc(hx,hy,Rd+Rd*.12+rw*.6,0,7);ctx.stroke();
     ctx.lineWidth=rw*.8;ctx.strokeStyle=`rgba(${ring},.95)`;ctx.beginPath();ctx.arc(hx,hy,Rd+Rd*.12,0,7);ctx.stroke();
     // falling: pulled in slowly then faster, turning, shrinking and fading into the dark
-    for(const o of items){if(o.alive||!o.eat)continue;const t=(now-o.eat)/600;if(t>=1){o.eat=0;continue}
-      const e=t*t*(3-2*t),x=o.ox+(hx-o.ox)*e,y=o.oy+(hy-o.oy)*e,s=o.r*2.3*(1-e*.9);
-      ctx.save();ctx.translate(x,y);ctx.rotate(o.rot*e);ctx.globalAlpha=t<.55?1:1-(t-.55)/.45;ctx.drawImage(sprite(o.k),-s/2,-s/2,s,s);ctx.restore()}
+    for(const o of items){if(o.alive||!o.eat)continue;const dur=220+o.r*2.4,t=(now-o.eat)/dur;if(t>=1){o.eat=0;continue}
+      const e=t*t*(3-2*t),x=o.ox+(hx-o.ox)*Math.min(1,e*1.3),y=o.oy+(hy-o.oy)*Math.min(1,e*1.3),s=o.r*2.3*(1-e*.85);
+      ctx.save();
+      if(t>.3){ctx.beginPath();ctx.arc(hx,hy,Rd,0,7);ctx.clip()}
+      ctx.translate(x,y+(t>.3?(t-.3)*o.r*.8:0));ctx.rotate(o.rot*e);ctx.scale(1,1-.45*Math.min(1,e*1.6));
+      ctx.drawImage(sprite(o.k),-s/2,-s/2,s,s);
+      if(t>.3){ctx.fillStyle=`rgba(5,3,12,${Math.min(.9,(t-.3)*1.4)})`;ctx.beginPath();ctx.arc(0,0,s*.55,0,7);ctx.fill()}
+      ctx.restore()}
+    // the size you started with, as a faint ring: you can see how much you grew
+    if(hole.Rd>45){ctx.save();ctx.setLineDash([6,8]);ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,.45)";ctx.beginPath();ctx.arc(hx,hy,28,0,7);ctx.stroke();ctx.restore()}
     if(now>nextBlink){blinkAt=now;nextBlink=now+2500+Math.random()*3000}
     drawEyes(ctx,hx,hy,Rd,hole.lx,hole.ly,SKIN,now-blinkAt<140,now-gulpAt<320,red);
     fillEl.style.width=Math.min(100,hole.Rd/maxR*100)+"%";

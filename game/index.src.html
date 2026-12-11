@@ -141,6 +141,9 @@ body.dino .photo,body.dino .cue .frame,body.dino .opt{background:#fff}
 .world.dinow .pics img{object-fit:contain;background:#fff}
 
 
+.cue canvas.shadow{width:100%;height:100%;object-fit:contain;display:block;background:var(--photo-bg);transition:filter .6s}
+.opt.gone{opacity:0!important;pointer-events:none;transition:opacity .4s}
+.opt.near{animation:glow .8s ease-in-out 3 alternate}
 /* game world hub, player choice */
 .pickkids{display:flex;gap:60px;justify-content:center;align-items:flex-end}
 .kidbtn{background:var(--card);border-radius:40px;padding:20px 34px 14px;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -173,6 +176,15 @@ body.dino .photo,body.dino .cue .frame,body.dino .opt{background:#fff}
 .nextmap{font-size:50px!important;background:var(--accent)!important}
 
 /* adventure road */
+.runprog .cp{position:absolute;top:-30px;font-size:30px;transform:translateX(-50%);filter:grayscale(1);opacity:.6}
+.runprog .cp.on{filter:none;opacity:1}
+.runbtn.hint{animation:glow .5s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 0 0 rgba(255,176,46,.0),var(--shadow);transform:scale(1)}to{box-shadow:0 0 0 14px rgba(255,176,46,.85),var(--shadow);transform:scale(1.1)}}
+.warn{position:absolute;right:max(20px,env(safe-area-inset-right,0px));top:42%;background:var(--card);border-radius:30px;padding:8px 16px;box-shadow:var(--shadow);font-size:54px;display:flex;gap:6px;align-items:center;animation:pulse .5s infinite}
+.hand{position:absolute;bottom:calc(185px + env(safe-area-inset-bottom,0px));font-size:90px;animation:bob .5s ease-in-out infinite alternate;pointer-events:none}
+.hand.atjump{right:max(54px,env(safe-area-inset-right,0px))}.hand.atduck{left:max(54px,env(safe-area-inset-left,0px))}
+@keyframes bob{to{transform:translateY(18px)}}
+
 .runmaps{flex:1;display:grid;grid-template-rows:1fr 1fr;gap:22px}
 .runmap{border-radius:40px;display:flex;align-items:center;gap:30px;padding:20px 34px}
 .run-vadi.runmap{background:#ffe2b0}.run-maden.runmap{background:#d8c9bb}
@@ -295,12 +307,14 @@ function weight(c){if(!c.kg)return null;
 
 // ---------- storage ----------
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let profiles=store.get("hk_profiles",{});
+// each version keeps its own saves (v1: "hk_", v2 preview: "hk2_")
+const SP=document.documentElement.dataset.sp||"hk_";
+let profiles=store.get(SP+"profiles",{});
 const KIDS={aslan:{name:"Aslan",img:"img/kids/aslan.png",other:"kurt"},kurt:{name:"Kurt",img:"img/kids/kurt.png",other:"aslan"}};
 if(profiles.p1&&!profiles.aslan){profiles.aslan=profiles.p1;delete profiles.p1}
-let who=store.get("hk_who","aslan");if(!KIDS[who])who="aslan";
+let who=store.get(SP+"who","aslan");if(!KIDS[who])who="aslan";
 function prof(){if(!profiles[who])profiles[who]={seen:{a:[],d:[]},stars:{},level:1,streak:0};return profiles[who]}
-function save(){store.set("hk_profiles",profiles)}
+function save(){store.set(SP+"profiles",profiles)}
 
 // ---------- speech ----------
 const TTS={ok:"speechSynthesis" in window,voice:null};
@@ -377,7 +391,7 @@ function start(){
     <h1 class="logo">Aslan & Kurt<small>Oyun Dünyası</small></h1>
     <div class="pickkids">${Object.keys(KIDS).map(k=>`<button class="btn kidbtn" data-a="pick" data-v="${k}" aria-label="${KIDS[k].name}">${kidImg(k)}<b>${KIDS[k].name}</b></button>`).join("")}</div>
     <button class="btn corner" data-a="parent" aria-label="Ebeveyn köşesi">⚙️</button></div>`,
-  {pick(k){unlockAudio();who=k;store.set("hk_who",k);prof();save();sfx("ok");setTimeout(()=>{show(ROUTE);say([`Merhaba ${KIDS[k].name}!`,...(ROUTE?[]:["Hangi oyunu oynamak istersin?"])])},150)},parent});
+  {pick(k){unlockAudio();who=k;store.set(SP+"who",k);prof();save();sfx("ok");setTimeout(()=>{show(ROUTE);say([`Merhaba ${KIDS[k].name}!`,...(ROUTE?[]:["Hangi oyunu oynamak istersin?"])])},150)},parent});
 }
 function hub(){
   document.body.classList.remove("dino");holeStats();
@@ -448,13 +462,13 @@ function round(w){
   const teach=unseen.slice(0,3);
   const review=shuffle(L.filter(c=>seen.includes(c.id))).slice(0,teach.length?2:7);
   const qs=[];
-  teach.forEach(c=>{qs.push(makeQ(c,factType(c,true)));qs.push(makeQ(c,rnd(["name","zoom"])))});
-  review.forEach(c=>qs.push(makeQ(c,rnd(["name","zoom",factType(c),factType(c)]))));
+  teach.forEach(c=>{qs.push({c,type:factType(c,true)});qs.push({c,type:rnd(["name","zoom",...(c.w==="d"&&shadowOk(c)?["shadow"]:[])])})});
+  review.forEach(c=>qs.push({c,type:rnd(["name","zoom","odd",factType(c),factType(c)])}));
   // spread: avoid same creature twice in a row
   let order=shuffle(qs);for(let k=1;k<order.length;k++){if(order[k].c===order[k-1].c){const j=order.findIndex((q,m)=>m>k&&q.c!==order[k].c&&(!order[m+1]||order[m+1].c!==q.c));if(j>0)[order[k],order[j]]=[order[j],order[k]]}}
-  R={w,teach,qs:order.filter(Boolean),i:0,score:0,res:[]};
+  const P0=prof();R={w,teach,qs:order.filter(Boolean),i:0,score:0,res:[],n:P0.level>=2?4:3,streak:0,easyNext:false};
   // this round's pictures now; the next round's in the background
-  preload([...new Set(R.qs.flatMap(q=>[q.cue&&q.cue.img,...q.opts.map(o=>o.img)]).filter(Boolean))]);
+  preload([...new Set(R.qs.map(q=>img(q.c)))]);
   setTimeout(()=>preload(unseen.slice(3,6).map(c=>img(c))),4000);
   if(teach.length)teachStep(0);else quizStep();
 }
@@ -480,8 +494,30 @@ function similar(c,n,filter){
   const sc=o=>(o.grp===c.grp?6:0)+((o.hab||[]).some(h=>(c.hab||[]).includes(h))?1:0)+(o.diet===c.diet?1:0)+(Math.abs(o.size-c.size)<=1?1:0)+(o.dino===c.dino?1:0)+Math.random()*1.5;
   return WORLDS[c.w].list.filter(o=>o.id!==c.id&&(!filter||filter(o))).map(o=>[sc(o),o]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]);
 }
-function makeQ(c,type){
-  const P=prof(),n=P.level>=2?4:3,N=sayName(c);
+// dinosaur drawings on a plain background can be turned into a black shadow
+const NO_SHADOW=["quetzalcoatlus","elasmosaurus"];
+const shadowOk=c=>c.w==="d"&&!NO_SHADOW.includes(c.id);
+// "which one is different?": three share something, one does not; the creature asked about is always among the four
+const ODD_RULES=[
+  {w:"a",prompt:"Hangisi et yemez?",mem:c=>c.diet==="et",odd:c=>c.diet==="ot",ok:N=>`${N} bitki yer.`},
+  {w:"a",prompt:"Hangisi suda yaşamaz?",mem:c=>(c.hab||[]).some(h=>h==="deniz"||h==="su"),odd:c=>!(c.hab||[]).some(h=>h==="deniz"||h==="su")&&!/yüz/i.test(c.fact),ok:N=>`${N} karada yaşar.`},
+  {w:"a",prompt:"Hangisi kedi ailesinden değil?",mem:c=>c.grp==="kedi",odd:c=>c.grp!=="kedi"&&c.diet==="et"&&c.size>=3&&c.size<=5,ok:N=>`${N} kedi ailesinden değil.`},
+  {w:"d",prompt:"Hangisi dinozor değil?",mem:c=>c.dino,odd:c=>!c.dino,ok:N=>`${N} dinozor değil.`},
+  {w:"d",prompt:"Hangisi et yemezdi?",mem:c=>c.diet==="et",odd:c=>c.diet==="ot",ok:N=>`${N} bitki yerdi.`},
+];
+function oddQ(c,photoOpts){
+  const P=prof(),L=WORLDS[c.w].list,known=o=>P.seen[c.w].includes(o.id)||((P.got||{})[c.w]||[]).includes(o.id);
+  const pickN=(f,n,not)=>{const a=shuffle(L.filter(o=>f(o)&&o!==not));return a.filter(known).concat(a.filter(o=>!known(o))).slice(0,n)};
+  for(const r of shuffle(ODD_RULES.filter(r=>r.w===c.w))){
+    let mem,odd;
+    if(r.odd(c)){odd=c;mem=pickN(r.mem,3)}else if(r.mem(c)){odd=pickN(r.odd,1)[0];mem=[c,...pickN(r.mem,2,c)]}else continue;
+    if(!odd||mem.length<3)continue;
+    return {c,type:"odd",prompt:r.prompt,opts:photoOpts([odd,...mem]),ans:odd.id,ok:r.ok(sayName(odd))};
+  }
+  return null;
+}
+function makeQ(c,type,nOpt){
+  const P=prof(),n=nOpt||(P.level>=2?4:3),N=sayName(c);
   const photoOpts=list=>shuffle(list).map(o=>({key:o.id,img:img(o)}));
   switch(type){
     case "name":return {c,type,prompt:`Hangisi ${N}?`,again:`${N} hangisi?`,opts:photoOpts([c,...similar(c,n-1)]),ans:c.id,ok:`Bu ${N}.`};
@@ -494,15 +530,18 @@ function makeQ(c,type){
       return {c,type,prompt:`${N} nerede yaşar?`,cue:{img:img(c)},opts:keys.map(k=>({key:k,ic:HAB[k].i,lab:HAB[k].l})),ans:keys.find(k=>c.hab.includes(k)),ok:S.hab(c),read:keys.map(k=>qm(HAB[k].l))}}
     case "act":return {c,type,prompt:`${N} ne zaman uyanık? Gece mi, gündüz mü?`,cue:{img:img(c)},opts:["gunduz","gece"].map(k=>({key:k,ic:ACT[k].i,lab:ACT[k].l})),ans:c.act,ok:S.act(c)};
     case "dino":return {c,type,prompt:`${N} bir dinozor mu?`,cue:{img:img(c)},opts:[{key:"y",ic:"👍",lab:"Evet"},{key:"n",ic:"👎",lab:"Hayır"}],ans:c.dino?"y":"n",ok:c.dino?`${N} bir dinozor.`:`${N} dinozor değil. ${c.fact.replace(/ ?Dinozor değildir!/,"")}`};
+    case "odd":return oddQ(c,photoOpts)||makeQ(c,"name",n);
+    case "shadow":return {c,type,prompt:"Bu gölge kimin?",cue:{img:img(c),shadow:true},opts:photoOpts([c,...similar(c,n-1)]),ans:c.id,ok:`Bu ${N}.`};
     case "size":{const o=others(c,1,x=>Math.abs(x.size-c.size)>=2)[0];if(!o)return makeQ(c,"diet");const big=o.size>c.size?o:c;
       return {c,type,prompt:`Hangisi daha büyük?`,opts:photoOpts([c,o]),ans:big.id,ok:`${sayName(big)} daha büyük.`}}
   }
 }
 function quizStep(){
   if(R.i>=R.qs.length)return finish();
-  const q=R.qs[R.i];document.body.classList.toggle("dino",R.w==="d");
+  const spec=R.qs[R.i],nNow=R.easyNext?Math.max(2,R.n-1):R.n;R.easyNext=false;
+  const q=spec.opts?spec:(R.qs[R.i]=makeQ(spec.c,spec.type,nNow));document.body.classList.toggle("dino",R.w==="d");
   const pips=R.qs.map((_,m)=>`<span class="pip ${m===R.i?"now":R.res[m]===1?"good":R.res[m]===0?"meh":""}"></span>`).join("");
-  const cue=q.cue?`<div class="cue"><div class="frame">${q.cue.zoom?`<img class="zoom" src="${q.cue.img}" alt="" style="transform:scale(3.4);transform-origin:${30+Math.random()*40}% ${30+Math.random()*40}%">`:pic(q.cue.img)}${q.cue.zoom?"":`<span class="q">?</span>`}</div></div>`:"";
+  const cue=q.cue?`<div class="cue"><div class="frame">${q.cue.shadow?`<canvas class="shadow"></canvas>`:q.cue.zoom?`<img class="zoom" src="${q.cue.img}" alt="" style="transform:scale(3.4);transform-origin:${30+Math.random()*40}% ${30+Math.random()*40}%">`:pic(q.cue.img)}${q.cue.zoom||q.cue.shadow?"":`<span class="q">?</span>`}</div></div>`:"";
   const opt=o=>o.img?`<button class="btn opt" data-a="pick" data-v="${o.key}">${pic(o.img)}<span class="cap"></span></button>`
                     :`<button class="btn opt ic" data-a="pick" data-v="${o.key}">${o.ic}<span>${esc(o.lab)}</span></button>`;
   let tries=0,done=false;
@@ -512,10 +551,15 @@ function quizStep(){
     if(done)return;
     if(v===q.ans){done=true;el.classList.add("right");sfx("ok");burst(el);
       const fr=app.querySelector(".cue img.zoom");if(fr)fr.style.transform="scale(1)";
+      const sh=app.querySelector(".cue canvas.shadow");if(sh&&sh.dataset.src){const im2=new Image();im2.onload=()=>{const g=sh.getContext("2d");g.clearRect(0,0,sh.width,sh.height);g.drawImage(im2,0,0,sh.width,sh.height)};im2.src=sh.dataset.src}
+      if(tries===0){R.streak++;if(R.streak>=3&&R.n<4){R.n=4}}else R.streak=0;
+      if(tries>=2)R.easyNext=true;
       if(tries===0){R.score++;const P=prof();P.stars[q.c.id]=(P.stars[q.c.id]||0)+1;save()}
       R.res[R.i]=tries===0?1:0;
       say([rnd(PRAISE),q.ok],()=>{R.i++;quizStep()});
-    }else{tries++;sfx("no");el.classList.add("wrong");
+    }else{tries++;sfx("no");el.classList.add("wrong");R.streak=0;
+      if(tries===2){const rest=[...app.querySelectorAll(".opt:not(.wrong)")].filter(b=>b.dataset.v!==q.ans);rest.slice(1).forEach(b=>b.classList.add("wrong","gone"));
+        app.querySelector(`.opt[data-v="${q.ans}"]`)?.classList.add("near");setTimeout(()=>{if(!done)say(["Biraz yardım edeyim. İki tane kaldı!"])},1600)}
       const st=document.createElement("span");st.className="sticker";st.textContent=rnd(STICKERS);el.appendChild(st);
       const who=BYID[v];
       if(who){const cap=el.querySelector(".cap");if(cap)cap.textContent=who.name;
@@ -523,6 +567,10 @@ function quizStep(){
       else say([rnd(OOPS)]);
     }
   }});
+  const shc=app.querySelector(".cue canvas.shadow");
+  if(shc){const im=new Image();im.onload=()=>{const W=shc.width=im.naturalWidth,H=shc.height=im.naturalHeight,g=shc.getContext("2d");g.drawImage(im,0,0);
+      const d=g.getImageData(0,0,W,H),p=d.data;for(let i=0;i<p.length;i+=4){const lum=(p[i]+p[i+1]+p[i+2])/3;if(lum>235){p[i+3]=0}else{p[i]=p[i+1]=p[i+2]=20;p[i+3]=255}}
+      g.putImageData(d,0,0);shc.dataset.src=q.cue.img};im.src=q.cue.img}
   function ask(){const els=[...app.querySelectorAll(".opt")];const parts=[q.prompt];
     if(q.read)q.read.forEach((t,k)=>parts.push({t,on:()=>els[k].classList.add("lit"),off:()=>els[k].classList.remove("lit")}));
     say(parts)}
@@ -585,18 +633,18 @@ function parent(){
 }
 // every line the game can say, for generating recorded clips
 function allLines(){
-  const L=new Set(["Merhaba kâşif! Hayvanlar mı, dinozorlar mı?","Ne oynamak istersin? Hayvanlar mı, dinozorlar mı?","Şimdi sorular! Hazır mısın?",
+  const L=new Set(["Biraz yardım edeyim. İki tane kaldı!","Bu gölge kimin?",...ODD_RULES.map(r=>r.prompt),"Merhaba kâşif! Hayvanlar mı, dinozorlar mı?","Ne oynamak istersin? Hayvanlar mı, dinozorlar mı?","Şimdi sorular! Hazır mısın?",
     "Albümün henüz boş. Oynadıkça kartlar burada birikecek!","Yakından bak! Bu kim?","Bu iskelet kimin?","Hangisi daha büyük?","Bir daha bak!",
     "Harikasın!","Süpersin!","Çok iyi!","Yeni kartlar albümüne eklendi!","Devam mı?",TEST_LINE,...PRAISE,...OOPS,...OOPS_PHOTO,
     ...Object.values(DIET).map(d=>qm(d.l)),...Object.values(HAB).map(d=>qm(d.l))]);
   Object.values(BYID).forEach(c=>{const N=sayName(c),d=c.w==="d";
     [`Bu bir ${N}.`,N,`Bu ${N}.`,`Hangisi ${N}?`,`${N} hangisi?`,`${N} ne ${d?"yerdi":"yer"}?`,`${N} daha büyük.`,...factRows(c).map(r=>r.t),...OOPS_PHOTO.map(o=>`${o} Bu ${N}.`)].forEach(t=>L.add(t));
-    L.add(S.diet(c));
+    L.add(S.diet(c));[`${N} bitki yer.`,`${N} karada yaşar.`,`${N} kedi ailesinden değil.`,`${N} dinozor değil.`,`${N} bitki yerdi.`].forEach(t=>L.add(t));
     if(d){L.add(`${N} bir dinozor mu?`);L.add(`Bu ${N} iskeleti.`);L.add(c.dino?`${N} bir dinozor.`:`${N} dinozor değil. ${c.fact.replace(/ ?Dinozor değildir!/,"")}`)}
     else{L.add(`${N} nerede yaşar?`);L.add(S.hab(c));if(c.act){L.add(`${N} ne zaman uyanık? Gece mi, gündüz mü?`);L.add(S.act(c))}}
   });
   if(typeof RUN_MAPS!=="undefined"){
-    ["Macera yolu!","Bu bölüm kilitli. Önce önceki bölümü bitir!","Zıplamak için yukarı, eğilmek için aşağı düğmesine bas!","Ups!","Bitti! Harikasın!","Kalpler bitti!","Bir daha deneyelim mi?","Hangi oyunu oynamak istersin? Bilgi yarışması mı, büyüyen delik mi, macera yolu mu?",
+    ["Macera yolu!","Kask korudu!","Hoppala!","Aman!","Çekici geldi!","Bayraktan devam!","Baştan başlıyoruz!","Sana bir kask verdim!","Bayrak!","Zıpla!","Eğil!","Bu bölüm kilitli. Önce önceki bölümü bitir!","Zıplamak için yukarı, eğilmek için aşağı düğmesine bas!","Ups!","Bitti! Harikasın!","Kalpler bitti!","Bir daha deneyelim mi?","Hangi oyunu oynamak istersin? Bilgi yarışması mı, büyüyen delik mi, macera yolu mu?",
      ...RUN_MAPS.flatMap(m=>[m.name+" haritası açıldı!",...m.pick.map(p=>cap(p.tr)+"!")]),...RUN_LEVELS.flatMap(L=>[`${L.map.name}! ${cap(NUM_TR(L.n))}. bölüm!`,`${L.map.name}, ${NUM_TR(L.n)}. bölüm seni bekliyor!`])].forEach(t=>L.add(t));
   }
   if(typeof HOLE_MAPS!=="undefined"){

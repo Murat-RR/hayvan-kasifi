@@ -33,10 +33,11 @@ function runGame(li){
     <div class="hud-top"><div class="hudl"><button class="btn icon" data-a="back" aria-label="Geri">🏠</button>${kidFace(who)}</div>
       <div class="hearts"><span>❤️</span><span>❤️</span><span>❤️</span></div>
       <div class="picks">${M.pick.map(p=>`<span class="pk"><i>${p.e}</i><b>0</b></span>`).join("")}</div></div>
-    <div class="runprog"><div class="fill"></div><span class="flag">🏁</span></div>
+    <div class="runprog"><div class="fill"></div><span class="cp" style="left:33.3%">🚩</span><span class="cp" style="left:66.6%">🚩</span><span class="flag">🏁</span></div>
+    <div class="warn" hidden><span class="wi"></span><span class="wa"></span></div><div class="hand" hidden>👇</div>
     <button class="btn runbtn duck" aria-label="Eğil">⬇️</button><button class="btn runbtn jump" aria-label="Zıpla">⬆️</button></div>`,
   {back:()=>runMenu()});
-  const cv=app.querySelector("#rc"),ctx=cv.getContext("2d"),heartEls=[...app.querySelectorAll(".hearts span")],pickEls=[...app.querySelectorAll(".pk b")],fillEl=app.querySelector(".runprog .fill");
+  const cv=app.querySelector("#rc"),ctx=cv.getContext("2d"),heartEls=[...app.querySelectorAll(".hearts span")],pickEls=[...app.querySelectorAll(".pk b")],fillEl=app.querySelector(".runprog .fill"),warnEl=app.querySelector(".warn"),handEl=app.querySelector(".hand"),cpEls=[...app.querySelectorAll(".runprog .cp")];
   let dpr=1,W=0,H=0;
   function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);buildBg()}
 
@@ -61,12 +62,15 @@ function runGame(li){
   const picksTotal=M.pick.map(p=>things.filter(t=>t.pick===p).length),got=M.pick.map(()=>0);
 
   // ---- player ----
-  const pl={y:0,vy:0,duckUntil:0,hurtAt:-1e9,held:false};let hearts=3,dist=0,last=performance.now(),raf=0,over=false,nextName=0,said=new Set(),fallAt=0;
+  const pl={y:0,vy:0,duckUntil:0,hurtAt:-1e9,held:false,jumpBuf:0,helmet:false};
+  const CPS=[total/3,total*2/3];let lastCp=0,cpFails={},speedMul=1,ts=1,tsTarget=1,introduced=new Set(),teach=null,warned=null,fx=[];
+  const ICON={rock:"🪨",log:"🪵",crate:"📦",stone:"🪨",gap:"🕳️",vine:"🌿",ptero:"🦅",beam:"🪵",bat:"🦇"};
+  let hearts=3,dist=0,last=performance.now(),raf=0,over=false,nextName=0,said=new Set(),fallAt=0;
   const GROUND=()=>H*.8;
-  function jump(){if(pl.y===0&&!over){pl.vy=-H*1.75;sfx2(520,780,.12)}}
+  function jump(){if(over)return;if(pl.y===0){pl.vy=-H*1.75;sfx2(520,780,.12)}else pl.jumpBuf=performance.now()+200}
   function duck(){if(!over){pl.duckUntil=performance.now()+700;if(pl.y<0)pl.vy=Math.max(pl.vy,H*1.6);sfx2(360,240,.1)}}
   const jb=app.querySelector(".runbtn.jump"),db=app.querySelector(".runbtn.duck");
-  jb.addEventListener("pointerdown",e=>{e.preventDefault();jump()});db.addEventListener("pointerdown",e=>{e.preventDefault();pl.held=true;duck()});["pointerup","pointercancel","pointerleave"].forEach(ev=>db.addEventListener(ev,()=>{pl.held=false}));
+  jb.addEventListener("pointerdown",e=>{e.preventDefault();jump()});db.addEventListener("pointerdown",e=>{e.preventDefault();pl.held=true;duck()});["pointerup","pointercancel","pointerleave"].forEach(ev=>db.addEventListener(ev,()=>{if(pl.held)pl.duckUntil=Math.max(pl.duckUntil,performance.now()+150);pl.held=false}));
   // swipes on the picture work too: up = jump, down = duck, a simple tap = jump
   let sy=null;cv.addEventListener("pointerdown",e=>{sy=e.clientY});cv.addEventListener("pointerup",e=>{if(sy==null)return;const d=e.clientY-sy;sy=null;if(d>40)duck();else jump()});
   function sfx2(f1,f2,len){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+len+.05);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.08)}catch(_){}}
@@ -142,14 +146,42 @@ function runGame(li){
     ctx.globalAlpha=1}
   function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
 
-  function hit(now,why){if(now-pl.hurtAt<1200||over)return;pl.hurtAt=now;hearts--;heartEls[hearts]&&heartEls[hearts].classList.add("lost");sfx("no");
-    if(hearts<=0){over=true;setTimeout(()=>finish(false),700);return}say(["Ups!"])}
+  function hit(now,why){if(now-pl.hurtAt<1200||over)return;pl.hurtAt=now;
+    const x=PX(),y=GROUND()+pl.y-H*.12;for(let i=0;i<10;i++)fx.push({t:now,x,y,vx:(Math.random()-.5)*H*.9,vy:-Math.random()*H*.5,dust:true});
+    sfx("no");
+    if(pl.helmet){pl.helmet=false;say(["Kask korudu!"]);return}
+    hearts--;heartEls[hearts]&&heartEls[hearts].classList.add("lost");
+    if(hearts<=0){respawn(now);return}
+    say([rnd(["Ups!","Hoppala!","Aman!"])])}
+  // all hearts gone: a tow truck brings him back to the last flag; after two tries there, a bit slower and a helmet
+  function respawn(now){
+    over=true;cpFails[lastCp]=(cpFails[lastCp]||0)+1;
+    const help=cpFails[lastCp]>=2;
+    say(["Çekici geldi!",lastCp?"Bayraktan devam!":"Baştan başlıyoruz!",...(help?["Sana bir kask verdim!"]:[])]);
+    setTimeout(()=>{if(done)return;
+      dist=Math.max(0,lastCp-L.speed*.6);hearts=3;heartEls.forEach(e=>e.classList.remove("lost"));pl.y=0;pl.vy=0;pl.hurtAt=performance.now();
+      for(const t of things)if(t.x>dist-.05&&!t.pick){t.done=false;t.hit=false}
+      if(help){speedMul=.9;pl.helmet=true}
+      over=false;last=performance.now()},1300);
+  }
   function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 
   function update(dt,now){
-    dist+=L.speed*dt;
+    ts+=(tsTarget-ts)*Math.min(1,dt*8);dt*=ts;
+    dist+=L.speed*speedMul*dt;
     // jump physics
-    if(pl.y<0||pl.vy<0){pl.vy+=H*4.4*dt;pl.y+=pl.vy*dt;if(pl.y>=0){pl.y=0;pl.vy=0}}
+    if(pl.y<0||pl.vy<0){pl.vy+=H*4.4*dt;pl.y+=pl.vy*dt;if(pl.y>=0){pl.y=0;pl.vy=0;if(now<pl.jumpBuf){pl.jumpBuf=0;pl.vy=-H*1.75;sfx2(520,780,.12)}}}
+    // checkpoints
+    CPS.forEach((c,i)=>{if(dist>=c&&lastCp<c){lastCp=c;cpEls[i].classList.add("on");sfx2(660,990,.15);say(["Bayrak!"])}});
+    // warnings: the next obstacle shows at the edge ~2 s ahead, its button glows ~1 s ahead;
+    // the first time each kind appears the game slows down and a hand points at the right button
+    const v=L.speed*speedMul*W,nx=things.find(t=>!t.pick&&!t.done&&!t.hit&&(t.x-dist)*W>-H*.1);
+    if(nx){const tt=(nx.x-dist)*W/v,btn=nx.low?jb:db,other=nx.low?db:jb;
+      if(tt<2.2&&tt>.05){if(warned!==nx){warned=nx;sfx2(nx.low?660:440,nx.low?880:330,.1)}warnEl.hidden=tt<.9;warnEl.firstChild.textContent=ICON[nx.kind];warnEl.lastChild.textContent=nx.low?"⬆️":"⬇️"}else warnEl.hidden=true;
+      btn.classList.toggle("hint",tt<1.1&&tt>-.2);other.classList.remove("hint");
+      if(!introduced.has(nx.kind)&&tt<1.2){introduced.add(nx.kind);teach=nx;tsTarget=.3;handEl.hidden=false;handEl.className="hand "+(nx.low?"atjump":"atduck");say([nx.low?"Zıpla!":"Eğil!"])}}
+    else{warnEl.hidden=true;jb.classList.remove("hint");db.classList.remove("hint")}
+    if(teach&&((teach.x-dist)*W<-H*.25||teach.hit)){teach=null;tsTarget=1;handEl.hidden=true}
     const pb=playerBox(now);
     for(const t of things){if(t.done)continue;const sx=(t.x-dist)*W+PX();if(sx<-W*.2){t.done=true;continue}if(sx>W*1.2)break;
       if(t.pick){const py=GROUND()-H*.12-(t.arc>0?t.arc*H*.3:t.arc<0?-H*.02:0),s=H*.07;const box={x:sx-s/2,y:py-s/2,w:s,h:s};t.box=box;
@@ -157,7 +189,7 @@ function runGame(li){
           if(!said.has(i)&&now>nextName){said.add(i);nextName=now+1500;say([cap(t.pick.tr)+"!",{t:t.pick.en+"!",lang:"en-US"}])}}continue}
       const b=obsBox(t,sx);t.box=b;
       if(b.gap){if(pl.y===0&&pb.x+pb.w*.3>b.x&&pb.x+pb.w*.7<b.x+b.w&&!t.hit){t.hit=true;hit(now,"gap");pl.vy=-H*1.2;pl.y=-1}continue}
-      if(!t.hit&&overlap({x:pb.x+pb.w*.15,y:pb.y+pb.h*.1,w:pb.w*.7,h:pb.h*.85},b)){t.hit=true;hit(now)}}
+      const ib={x:b.x+b.w*.12,y:b.y+b.h*.12,w:b.w*.76,h:b.h*.76};if(!t.hit&&overlap({x:pb.x+pb.w*.2,y:pb.y+pb.h*.15,w:pb.w*.6,h:pb.h*.75},ib)){t.hit=true;hit(now)}}
     fillEl.style.width=Math.min(100,dist/total*100)+"%";
     if(dist>=total&&!over){over=true;finish(true)}
   }
@@ -169,14 +201,20 @@ function runGame(li){
     else{ctx.fillStyle="#3a2c22";ctx.fillRect(0,G,W,H-G);const o=(dist*W)%(H*.09);ctx.fillStyle="#5a3c22";for(let i=-1;i<W/(H*.09)+1;i++)ctx.fillRect(i*H*.09-o,G+H*.005,H*.035,H*.03);ctx.fillStyle="#b9c0c8";ctx.fillRect(0,G-H*.008,W,H*.012)}
     for(const t of things){if(t.done||!t.box)continue;const sx=(t.x-dist)*W+PX();if(sx<-W*.2)continue;if(sx>W*1.2)break;
       if(t.pick){const b=t.box,bob=Math.sin(now/250+t.x*40)*H*.008;ctx.drawImage(es(t.pick.e),b.x,b.y+bob,b.w,b.h)}else drawObs(t,t.box,now)}
-    drawPlayer(now);
+    for(const c of CPS){const cx=(c-dist)*W+PX();if(cx>-H*.2&&cx<W*1.2){ctx.font=`${H*.12}px "Apple Color Emoji",sans-serif`;ctx.textBaseline="bottom";ctx.fillText("🚩",cx,G)}}
+    // bump: the vehicle wobbles, dust puffs out, stars circle his head
+    const bump=Math.max(0,1-(now-pl.hurtAt)/700);
+    ctx.save();if(bump>0){ctx.translate(PX(),G);ctx.rotate(Math.sin(now/40)*.08*bump);ctx.translate(-PX(),-G)}drawPlayer(now);ctx.restore();
+    fx=fx.filter(p=>now-p.t<600);for(const p of fx){const a=(now-p.t)/600;ctx.globalAlpha=1-a;ctx.fillStyle="#c9b89d";ctx.beginPath();ctx.arc(p.x+p.vx*a,p.y+p.vy*a+H*.3*a*a,H*.02*(1+a*2),0,7);ctx.fill()}ctx.globalAlpha=1;
+    const dz=now-pl.hurtAt;if(dz<1200){const hx=PX(),hy=GROUND()+pl.y-H*.33;for(let i=0;i<3;i++){const an=now/180+i*2.1;ctx.drawImage(es("⭐"),hx+Math.cos(an)*H*.07-H*.02,hy+Math.sin(an)*H*.02-H*.02,H*.04,H*.04)}}
+    if(pl.helmet){ctx.drawImage(es("⛑️"),PX()-H*.045,GROUND()+pl.y-H*.36,H*.08,H*.08)}
     // finish flag
-    const fx=(total-dist)*W+PX();if(fx<W*1.2){ctx.font=`${H*.18}px "Apple Color Emoji",sans-serif`;ctx.textBaseline="bottom";ctx.fillText("🏁",fx,G)}
+    const flagX=(total-dist)*W+PX();if(flagX<W*1.2){ctx.font=`${H*.18}px "Apple Color Emoji",sans-serif`;ctx.textBaseline="bottom";ctx.fillText("🏁",flagX,G)}
   }
   function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!over)update(dt,now);draw(now);if(!done)raf=requestAnimationFrame(frame)}
   let done=false;raf=requestAnimationFrame(t=>{last=t;frame(t)});
   onLeave=()=>{done=true;over=true;cancelAnimationFrame(raf);window.removeEventListener("resize",resize);save()};
-  window.__run={things,pl,finish:ok=>finish(ok),get dist(){return dist},set dist(v){dist=v}}; // test hook
+  window.__run={things,pl,get hearts(){return hearts},finish:ok=>finish(ok),get dist(){return dist},set dist(v){dist=v}}; // test hook
   say([`${M.name}! ${cap(NUM_TR(L.n))}. bölüm!`,"Zıplamak için yukarı, eğilmek için aşağı düğmesine bas!"]);
 
   function finish(ok){
@@ -192,7 +230,6 @@ function runGame(li){
       <div class="row"><button class="btn" data-a="again" aria-label="Tekrar">🔁</button>${next?`<button class="btn nextmap" data-a="next" aria-label="Sonraki bölüm">${next.map.icon}➡️</button>`:""}<button class="btn" data-a="menu" aria-label="Bölümler">🗺️</button><button class="btn" data-a="home" aria-label="Ana ekran">🏠</button></div></div>`,
     {again:()=>runGame(li),next:()=>runGame(li+1),menu:runMenu,home:()=>go("")});
     if(ok){sfx("win");burst(app.querySelector(".stars"))}
-    say(ok?["Bitti! Harikasın!",cap(counts)+" topladın!",...(next&&next.map!==M?[next.map.name+" haritası açıldı!"]:[])]
-          :["Kalpler bitti!",cap(counts)+" topladın.","Bir daha deneyelim mi?"]);
+    say(["Bitti! Harikasın!",cap(counts)+" topladın!",...(next&&next.map!==M?[next.map.name+" haritası açıldı!"]:[])]);
   }
 }
