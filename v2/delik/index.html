@@ -1,0 +1,1347 @@
+<!doctype html>
+<html lang="tr" data-sp="hk2_" data-route="delik">
+<head>
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta charset="utf-8">
+<title>Aslan & Kurt'un Oyun Dünyası</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/* Layout: one full-screen stage per screen, built for a 12.9" iPad in landscape; huge touch targets, almost no reading. Deliberately single-theme (a bright field-journal look; dinosaurs switch to a warm fossil-sand palette). */
+:root{
+  --ground:#d9efe6; --ground2:#c6e6d9; --card:#fffdf7; --ink:#173a32; --muted:#5e8378;
+  --accent:#ffb02e; --accent-ink:#5a3600; --leaf:#1f6f5c; --ok:#2e9e63; --no:#d9485f;
+  --shadow:0 6px 0 rgba(23,58,50,.14);--photo-bg:#eef4f1;
+  --font-display:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold",system-ui,sans-serif;
+  --font-body:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;
+  color-scheme:light;
+}
+body.dino{ --ground:#f1e2c8; --ground2:#e7d1ad; --ink:#3b2413; --muted:#86654a; --leaf:#8a4b1c; --accent:#f07b2b; --accent-ink:#fff; --shadow:0 6px 0 rgba(59,36,19,.16); }
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:var(--ground);color:var(--ink);font-family:var(--font-body);
+  background-image:radial-gradient(circle at 12% 18%,var(--ground2) 0 90px,transparent 91px),radial-gradient(circle at 88% 82%,var(--ground2) 0 140px,transparent 141px);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .4s}
+#app{height:100%;box-sizing:border-box;padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:18px;animation:in .35s ease-out}
+@keyframes in{from{opacity:.4;transform:translateY(10px)}to{opacity:1;transform:none}}
+button{font:inherit;color:inherit;border:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+button:focus-visible{outline:5px solid var(--accent);outline-offset:3px}
+.btn{background:var(--card);border-radius:28px;box-shadow:var(--shadow);transition:transform .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.12)}
+.icon{width:88px;height:88px;font-size:46px;display:grid;place-items:center;flex:none}
+.bar{display:flex;align-items:center;gap:14px;min-height:88px}
+.bar .grow{flex:1;display:flex;justify-content:center;gap:10px;align-items:center;flex-wrap:wrap}
+.pip{width:26px;height:26px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 3px var(--ground2)}
+.pip.now{background:var(--accent)}
+.pip.good{background:var(--ok)}
+.pip.meh{background:var(--muted)}
+h1{font-family:var(--font-display);font-weight:800;margin:0;line-height:1;text-wrap:balance}
+
+/* start */
+.start{justify-content:center;align-items:center;gap:40px;text-align:center}
+.logo{font-size:clamp(56px,9vw,120px);color:var(--leaf);letter-spacing:-1px}
+.logo small{display:block;font-size:.32em;color:var(--muted);letter-spacing:0;margin-top:10px;font-weight:600}
+.avatars{display:flex;gap:28px;flex-wrap:wrap;justify-content:center}
+.avatar.play{width:min(260px,30vw);font-size:min(130px,13vw)}
+.avatar{width:min(190px,20vw);aspect-ratio:1;border-radius:50%;font-size:min(100px,10vw);display:grid;place-items:center}
+.corner{position:absolute;top:calc(18px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));width:64px;height:64px;font-size:30px;opacity:.7}
+
+/* home */
+.worlds{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.world{border-radius:40px;padding:22px;display:flex;flex-direction:column;gap:16px;text-align:center;overflow:hidden;position:relative}
+.world .pics{flex:1;min-height:0;position:relative}
+.world .pics img{position:absolute;width:62%;aspect-ratio:4/3;object-fit:cover;border-radius:24px;border:6px solid #fff;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+.world .pics img:nth-child(1){left:2%;top:4%;transform:rotate(-6deg)}
+.world .pics img:nth-child(2){right:2%;top:14%;transform:rotate(5deg)}
+.world .pics img:nth-child(3){left:20%;bottom:2%;transform:rotate(-1deg);z-index:2}
+.world .label{font-family:var(--font-display);font-size:64px;line-height:1;display:flex;align-items:center;justify-content:center;gap:14px}
+.world.anim{background:#e9f7f1}
+.world.dinow{background:#f6e7cc}
+.meter{height:22px;border-radius:11px;background:rgba(0,0,0,.08);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok);border-radius:11px}
+.count{font-family:var(--font-display);font-size:26px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* learn card */
+.learn{display:grid;grid-template-columns:1.25fr 1fr;gap:24px;flex:1;min-height:0}
+.photo{border-radius:36px;overflow:hidden;background:var(--card);box-shadow:var(--shadow);min-height:0;position:relative}
+.photo img{width:100%;height:100%;object-fit:cover;display:block}
+.info{display:flex;flex-direction:column;justify-content:center;gap:16px;padding:8px;min-height:0;overflow:auto}
+.name{font-family:var(--font-display);font-size:clamp(36px,4.4vw,60px);line-height:1.05;padding:10px 18px;border-radius:24px;transition:background .2s}
+.fact{display:flex;align-items:center;gap:18px;padding:16px 20px;border-radius:26px;background:var(--card);box-shadow:var(--shadow);font-size:clamp(20px,2vw,28px);font-weight:700;text-align:left;transition:transform .2s,box-shadow .2s}
+.fact .ic{font-size:clamp(44px,4.4vw,64px);line-height:1;min-width:80px;text-align:center;flex:none}
+.wt{font-size:clamp(26px,2.6vw,36px);letter-spacing:2px;line-height:1.2}
+.half{display:inline-block;transform:scale(.55);transform-origin:left bottom}
+.on{box-shadow:0 0 0 6px var(--accent),var(--shadow)!important;transform:scale(1.03)}
+.name.on{background:var(--card)}
+.nav{display:flex;align-items:center;gap:14px}
+.dots{flex:1;display:flex;gap:10px;justify-content:center}
+.next{height:100px;padding:0 44px;font-size:56px;background:var(--accent);color:var(--accent-ink)}
+.next.ready{animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.badge{position:absolute;left:16px;bottom:16px;background:var(--no);color:#fff;font-family:var(--font-display);font-size:28px;padding:6px 18px;border-radius:20px}
+
+/* quiz */
+.quiz{flex:1;min-height:0;display:flex;flex-direction:column;gap:20px}
+.cue{flex:0 0 38%;min-height:0;display:flex;justify-content:center}
+.cue .frame{height:100%;aspect-ratio:4/3;max-width:100%;border-radius:32px;overflow:hidden;box-shadow:var(--shadow);background:var(--card);position:relative}
+.cue img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1s ease}
+.cue .q{position:absolute;right:14px;top:10px;font-family:var(--font-display);font-size:64px;color:#fff;text-shadow:0 3px 8px rgba(0,0,0,.4)}
+.opts{flex:1;min-height:0;display:grid;gap:22px;grid-auto-flow:column;grid-auto-columns:1fr}
+.opt{border-radius:32px;overflow:hidden;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .15s,opacity .3s}
+.opt img{width:100%;height:100%;object-fit:cover;display:block}
+.opt.ic{font-size:clamp(70px,9vw,120px);line-height:1}
+.opt.ic span{font-family:var(--font-display);font-size:30px;color:var(--muted)}
+.opt.wrong{animation:jelly .6s;pointer-events:none;filter:saturate(.35) brightness(1.08)}
+.sticker{position:absolute;top:10px;right:12px;font-size:64px;line-height:1;animation:popin .45s cubic-bezier(.3,1.8,.5,1) both;z-index:3}
+.cap{position:absolute;left:0;right:0;bottom:0;font-family:var(--font-display);font-size:26px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));padding:18px 10px 6px;z-index:2}
+.cap:empty{display:none}
+.opt.ic.wrong{opacity:.5}
+@keyframes jelly{0%{transform:scale(1)}25%{transform:scale(1.08,.9)}50%{transform:scale(.94,1.06) rotate(-3deg)}75%{transform:scale(1.03,.97) rotate(2deg)}100%{transform:scale(1)}}
+@keyframes popin{from{transform:scale(0) rotate(-30deg)}}
+.pic{position:relative;width:100%;height:100%;overflow:hidden;background:var(--photo-bg)}
+.pic img{position:relative;width:100%;height:100%;object-fit:contain;display:block}
+.tp{height:78%}
+.opt.right{box-shadow:0 0 0 8px var(--ok),var(--shadow);transform:scale(1.04)}
+.opt.lit{box-shadow:0 0 0 6px var(--accent),var(--shadow)}
+@keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+.opts.ph{align-items:center}
+.opts.ph .opt{aspect-ratio:4/3;max-height:100%;width:100%;align-self:center;justify-self:center}
+.cue~.opts.ph .opt{aspect-ratio:auto;height:100%}
+
+/* result */
+.result{justify-content:center;align-items:center;text-align:center;gap:30px}
+.stars{font-size:clamp(60px,8vw,100px);letter-spacing:6px}
+.stars .off{filter:grayscale(1);opacity:.3}
+.newcards{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.newcards img{width:200px;aspect-ratio:4/3;object-fit:cover;border-radius:22px;border:6px solid #fff;box-shadow:var(--shadow);animation:pop .6s backwards}
+@keyframes pop{from{transform:scale(.3) rotate(-10deg);opacity:0}}
+.row{display:flex;gap:22px;justify-content:center}
+.row .btn{height:110px;min-width:150px;font-size:58px}
+
+/* album */
+.tabs{display:flex;gap:12px}
+.tab{height:88px;padding:0 28px;font-size:46px;opacity:.55}
+.tab.sel{opacity:1;box-shadow:0 0 0 5px var(--accent),var(--shadow)}
+.grid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-rows:190px;gap:16px;align-content:start;padding:6px;-webkit-overflow-scrolling:touch}
+.tile{border-radius:22px;overflow:hidden;height:100%;position:relative;padding:0;display:block}
+
+.tile b{display:block;font-family:var(--font-display);font-size:18px;line-height:1.1;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.locked{background:var(--ground2);box-shadow:none;font-family:var(--font-display);font-size:70px;color:var(--muted);display:grid;place-items:center;cursor:default}
+.tile .st{position:absolute;top:6px;right:8px;font-size:22px;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+
+/* parent sheet */
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50;padding:24px}
+.sheet .box{background:var(--card);border-radius:28px;max-width:760px;width:100%;max-height:85%;overflow:auto;padding:28px;box-sizing:border-box;-webkit-user-select:text;user-select:text}
+.sheet h2{font-family:var(--font-display);margin:0 0 8px;font-size:34px}
+.sheet p,.sheet li{font-size:17px;line-height:1.5;font-weight:700}
+.sheet ul{padding-left:20px;columns:2;font-size:14px}
+.sheet a{color:var(--leaf);word-break:break-word}
+.plain{background:var(--ground2);border-radius:16px;padding:12px 20px;font-size:18px;font-weight:800}
+.plain.danger{background:var(--no);color:#fff}
+
+.fx{position:fixed;pointer-events:none;font-size:48px;z-index:40;animation:fly 1.1s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+body.dino .photo,body.dino .cue .frame,body.dino .opt{background:#fff}
+.world.dinow .pics img{object-fit:contain;background:#fff}
+
+
+.cue canvas.shadow{width:100%;height:100%;object-fit:contain;display:block;background:var(--photo-bg);transition:filter .6s}
+.opt.gone{opacity:0!important;pointer-events:none;transition:opacity .4s}
+.opt.near{animation:glow .8s ease-in-out 3 alternate}
+/* game world hub, player choice */
+.pickkids{display:flex;gap:60px;justify-content:center;align-items:flex-end}
+.kidbtn{background:var(--card);border-radius:40px;padding:20px 34px 14px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.kidbtn .kid{height:min(52vh,520px);width:auto;max-width:none}
+.kidbtn b{font-family:var(--font-display);font-size:40px}
+.hub{flex-direction:row;gap:24px}
+.hubkid{flex:0 0 auto;display:flex;align-items:flex-end;position:relative;cursor:pointer}
+.hubkid .kid{height:min(86vh,860px);width:auto;max-width:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.15))}
+.hubkid .swap{position:absolute;left:8px;top:8px;font-size:40px;background:var(--card);border-radius:50%;width:66px;height:66px;display:grid;place-items:center;box-shadow:var(--shadow)}
+.hubmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px}
+.hubtitle{font-size:clamp(34px,4vw,54px);color:var(--leaf)}
+.hubtitle small{display:block;font-size:.5em;color:var(--muted)}
+.games{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.g-kosu{background:#fde6c8}
+.game{border-radius:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.game .big{font-size:clamp(110px,12vw,170px);line-height:1}
+.game .gsub{font-size:46px;letter-spacing:8px}
+.g-bilgi{background:#e9f7f1}.g-delik{background:#e7ddf6}
+.face{width:88px;height:88px;border-radius:50%;overflow:hidden;background:var(--card);box-shadow:var(--shadow);flex:none;display:block}
+.face img{width:100%;height:auto;margin-top:2px;transform:scale(2.3);transform-origin:50% 8%}
+.winrow{display:flex;align-items:flex-end;gap:30px;justify-content:center}
+.kid.cheer{height:min(40vh,380px);width:auto;max-width:none;animation:pulse 1.4s ease-in-out infinite}
+@media (orientation:portrait){.hub{flex-direction:column}.hubkid .kid{height:34vh}.games{grid-template-columns:1fr}}
+
+.kidicon{height:1.15em;width:auto;vertical-align:bottom}
+.hudl{display:flex;gap:12px;align-items:center}
+.mapcard.locked{filter:grayscale(.8);opacity:.6}
+.wincol{display:flex;flex-direction:column;align-items:center;gap:16px}
+.bonus{font-size:90px;line-height:1;animation:pulse 1s infinite}
+.nextmap{font-size:50px!important;background:var(--accent)!important}
+
+/* adventure road */
+.runprog .cp{position:absolute;top:-30px;font-size:30px;transform:translateX(-50%);filter:grayscale(1);opacity:.6}
+.runprog .cp.on{filter:none;opacity:1}
+.runbtn.hint{animation:glow .5s ease-in-out infinite alternate}
+@keyframes glow{from{box-shadow:0 0 0 0 rgba(255,176,46,.0),var(--shadow);transform:scale(1)}to{box-shadow:0 0 0 14px rgba(255,176,46,.85),var(--shadow);transform:scale(1.1)}}
+.warn{position:absolute;right:max(20px,env(safe-area-inset-right,0px));top:42%;background:var(--card);border-radius:30px;padding:8px 16px;box-shadow:var(--shadow);font-size:54px;display:flex;gap:6px;align-items:center;animation:pulse .5s infinite}
+.hand{position:absolute;bottom:calc(185px + env(safe-area-inset-bottom,0px));font-size:90px;animation:bob .5s ease-in-out infinite alternate;pointer-events:none}
+.hand.atjump{right:max(54px,env(safe-area-inset-right,0px))}.hand.atduck{left:max(54px,env(safe-area-inset-left,0px))}
+@keyframes bob{to{transform:translateY(18px)}}
+
+.runmaps{flex:1;display:grid;grid-template-rows:1fr 1fr;gap:22px}
+.runmap{border-radius:40px;display:flex;align-items:center;gap:30px;padding:20px 34px}
+.run-vadi.runmap{background:#ffe2b0}.run-maden.runmap{background:#d8c9bb}
+.rmicon{font-size:clamp(90px,10vw,140px);line-height:1}
+.rlevels{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.rlevel{height:clamp(120px,15vh,170px);border-radius:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.rlevel .rn{font-family:var(--font-display);font-size:64px;font-weight:800;line-height:1}
+.rlevel .rs{font-size:28px;min-height:30px}
+.rlevel.locked{opacity:.55}
+.run-screen{position:fixed;inset:0;touch-action:none;background:#000}
+.run-screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hearts{font-size:44px;display:flex;gap:6px;background:var(--card);border-radius:28px;padding:6px 18px;box-shadow:var(--shadow)}
+.hearts .lost{filter:grayscale(1);opacity:.35;animation:shake .4s}
+.picks{display:flex;gap:10px}
+.pk{background:var(--card);border-radius:28px;padding:6px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-size:34px;font-weight:800}
+.pk i{font-style:normal;font-size:40px}
+.runprog{position:absolute;left:25%;right:25%;bottom:calc(28px + env(safe-area-inset-bottom,0px));height:18px;border-radius:9px;background:rgba(255,255,255,.55)}
+.runprog .fill{height:100%;width:0;border-radius:9px;background:#3fb26a}
+.runprog .flag{position:absolute;right:-30px;top:-24px;font-size:40px}
+.runbtn{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:150px;height:150px;border-radius:50%;font-size:80px;display:grid;place-items:center;opacity:.92}
+.runbtn.duck{left:max(24px,env(safe-area-inset-left,0px))}
+.runbtn.jump{right:max(24px,env(safe-area-inset-right,0px))}
+/* growing hole */
+.maps{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.mapcard{border-radius:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+.mapcard .big{font-size:clamp(100px,12vw,160px);line-height:1}
+.mapcard .mstat{position:absolute;right:22px;top:16px;font-size:56px}
+.map-park{background:#cfe9bd}.map-seker{background:#fbd3e4}.map-oda{background:#ecd0ad}.map-sehir{background:#cfd5dd}
+.mapname{font-size:56px}
+.marble{display:inline-block;width:.8em;height:.8em;border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff 0 8%,var(--c) 30%,rgba(0,0,0,.5) 100%),var(--c);vertical-align:middle}
+.superstar{font-size:clamp(110px,14vw,170px);line-height:1;animation:pulse 1s infinite}
+
+.world.holew{background:#d9ecc8}
+.holeart{flex:1;min-height:0;position:relative}
+.holeart .hl{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(#000 55%,#2a1c40 75%,#3a2a52 76%)}
+.holeart span{position:absolute;font-size:clamp(40px,5vw,70px)}
+.hole-screen{position:fixed;inset:0;background:#5d9b4a;touch-action:none}
+.hole-screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hud-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:calc(14px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+.hud-top>*{pointer-events:auto}
+.mission{background:var(--card);border-radius:28px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px;padding:10px 22px}
+.mission .mi{font-size:50px;line-height:1}
+.mission .dots{display:flex;gap:10px}
+.mission i{width:30px;height:30px;border-radius:50%;background:var(--ground2);transition:transform .2s}
+.mission i.on{background:var(--ok);transform:scale(1.2)}
+.timer{--p:100%;width:96px;height:96px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--p),var(--card) 0);box-shadow:var(--shadow);font-family:var(--font-display);font-size:30px;font-weight:800}
+.timer span{width:74px;height:74px;border-radius:50%;background:var(--card);display:grid;place-items:center}
+.timer.free{background:var(--card);font-size:44px}
+.sizebar{position:absolute;left:max(40px,env(safe-area-inset-left,0px));right:max(40px,env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));height:70px;pointer-events:none}
+.sizebar .track{position:absolute;left:0;right:0;top:44px;height:18px;border-radius:9px;background:rgba(255,255,255,.55);overflow:hidden}
+.sizebar .fill{height:100%;width:0;background:linear-gradient(90deg,#3a2a52,#7b5cc4);border-radius:9px;transition:width .3s}
+.tier{position:absolute;top:0;font-size:40px;line-height:1;filter:grayscale(1);opacity:.5;transition:filter .3s,opacity .3s}
+.tier.on{filter:none;opacity:1}
+.tier.pulse{animation:pulse .5s 3}
+.toast{position:absolute;right:max(20px,env(safe-area-inset-right,0px));top:130px;background:var(--card);border-radius:22px;box-shadow:var(--shadow);font-size:40px;padding:8px 18px;animation:popin .4s cubic-bezier(.3,1.8,.5,1) both}
+.modes{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.mode{border-radius:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.mode .big{font-size:clamp(110px,14vw,180px);line-height:1}
+.mode .rec{font-size:44px}
+.bigeat{font-size:clamp(110px,14vw,170px);line-height:1;position:relative}
+.bigeat span{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.55)}
+.badge-won,.newtoys{font-size:52px;line-height:1.2;background:var(--card);border-radius:28px;padding:8px 24px;box-shadow:var(--shadow)}
+.newtoys{font-size:40px;max-width:90vw}
+.tile.toy{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tile.toy .te{font-size:84px;line-height:1.1}
+.tile.pulse{animation:pulse .5s}
+@media (orientation:portrait){.modes{grid-template-columns:1fr}}
+@media (orientation:portrait){
+  .learn{grid-template-columns:1fr;grid-template-rows:1fr auto}
+  .worlds{grid-template-columns:1fr}
+  .opts{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto}
+}
+@media (max-width:700px){ .icon{width:64px;height:64px;font-size:34px} .bar{min-height:64px} .world .label{font-size:40px} }
+@media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+</style>
+
+<div id="app"></div>
+
+<script>
+// diet: et | ot | hep | bocek ; habitat: orman | savan | col | kutup | deniz | su | dag
+// size: 1 sincap,2 kedi,3 köpek,4 insan,5 at,6 kamyon,7 uçak ; act: gece | gunduz | null
+window.ANIMALS = [
+ {id:"fossa",grp:"karnivor",wiki:"Fossa_(animal)",name:"Fossa",diet:"et",hab:["orman"],size:3,act:null,fact:"Ağaçlara çok iyi tırmanır. Madagaskar'ın en büyük avcısıdır."},
+ {id:"tamarin",grp:"primat",wiki:"Golden_lion_tamarin",name:"Altın Aslan Tamarini",diet:"hep",hab:["orman"],size:1,act:"gunduz",fact:"Altın renkli, aslan yelesi gibi tüyleri var."},
+ {id:"okapi",grp:"toynak",wiki:"Okapi",name:"Okapi",diet:"ot",hab:["orman"],size:5,act:"gunduz",fact:"Zürafanın akrabasıdır. Bacakları zebra gibi çizgilidir."},
+ {id:"ayeaye",grp:"primat",wiki:"Aye-aye",name:"Aye-aye",say:"Ay ay",diet:"hep",hab:["orman"],size:2,act:"gece",fact:"Çok uzun bir orta parmağı var. Onunla ağaca tık tık vurur."},
+ {id:"pangolin",grp:"tuhaf",wiki:"Sunda_pangolin",name:"Pangolin",diet:"bocek",hab:["orman"],size:2,act:"gece",fact:"Pullarla kaplıdır. Korkunca top gibi kıvrılır."},
+ {id:"aksolotl",grp:"surungen",wiki:"Axolotl",name:"Aksolotl",diet:"et",hab:["su"],size:1,act:null,fact:"Kopan bacağını yeniden çıkarabilir."},
+ {id:"ornitorenk",grp:"tuhaf",wiki:"Platypus",name:"Ornitorenk",diet:"et",hab:["su"],size:2,act:null,fact:"Ördek gibi gagası var. Memelidir ama yumurtlar."},
+ {id:"kakapo",grp:"kus",wiki:"Kākāpō",name:"Kakapo",diet:"ot",hab:["orman"],size:2,act:"gece",fact:"Uçamayan, şişko bir papağandır."},
+ {id:"binturong",grp:"karnivor",wiki:"Binturong",name:"Binturong",diet:"hep",hab:["orman"],size:3,act:"gece",fact:"Patlamış mısır gibi kokar. Kuyruğuyla dala tutunur."},
+ {id:"saiga",grp:"toynak",wiki:"Saiga_antelope",name:"Saygak",diet:"ot",hab:["savan"],size:3,act:null,fact:"Hortum gibi tuhaf, büyük bir burnu var."},
+ {id:"takin",grp:"toynak",wiki:"Takin",name:"Takin",diet:"ot",hab:["dag"],size:5,act:null,fact:"Yüksek dağlarda sürü hâlinde yaşar."},
+ {id:"karleopari",grp:"kedi",wiki:"Snow_leopard",name:"Kar Leoparı",diet:"et",hab:["dag"],size:4,act:null,fact:"Üşüyünce kalın kuyruğuna sarılır."},
+ {id:"kirmizipanda",grp:"ayi",wiki:"Red_panda",name:"Kırmızı Panda",diet:"ot",hab:["orman","dag"],size:2,act:null,fact:"En çok bambu yaprağı yer. Kuyruğu halka halkadır."},
+ {id:"devpanda",grp:"ayi",wiki:"Giant_panda",name:"Dev Panda",diet:"ot",hab:["orman","dag"],size:4,act:null,fact:"Bütün gün bambu yer."},
+ {id:"cita",grp:"kedi",wiki:"Cheetah",name:"Çita",diet:"et",hab:["savan"],size:4,act:"gunduz",fact:"Dünyanın en hızlı kara hayvanıdır."},
+ {id:"zurafa",grp:"toynak",wiki:"Giraffe",name:"Zürafa",diet:"ot",hab:["savan"],size:6,act:"gunduz",fact:"Dünyanın en uzun hayvanıdır."},
+ {id:"fil",grp:"dev",wiki:"African_bush_elephant",name:"Afrika Fili",diet:"ot",hab:["savan"],size:6,act:null,fact:"Dünyanın en büyük kara hayvanıdır."},
+ {id:"gergedan",grp:"dev",wiki:"White_rhinoceros",name:"Gergedan",diet:"ot",hab:["savan"],size:6,act:null,fact:"Burnunun üstünde kocaman boynuzu var."},
+ {id:"suaygiri",grp:"dev",wiki:"Hippopotamus",name:"Su Aygırı",diet:"ot",hab:["su","savan"],size:6,act:null,fact:"Gündüzleri suyun içinde serinler."},
+ {id:"komodo",grp:"surungen",wiki:"Komodo_dragon",name:"Komodo Ejderi",diet:"et",hab:["orman","savan"],size:4,act:"gunduz",fact:"Dünyanın en büyük kertenkelesidir."},
+ {id:"mavibalina",grp:"deniz",wiki:"Blue_whale",name:"Mavi Balina",diet:"et",hab:["deniz"],size:7,act:null,fact:"Dünyanın en büyük hayvanıdır. Minik karides gibi krilleri yer."},
+ {id:"ahtapot",grp:"deniz",wiki:"Common_octopus",name:"Ahtapot",diet:"et",hab:["deniz"],size:3,act:null,fact:"Sekiz kolu ve üç kalbi var. Mürekkep püskürtür."},
+ {id:"narval",grp:"deniz",wiki:"Narwhal",name:"Narval",diet:"et",hab:["deniz","kutup"],size:6,act:null,fact:"Boynuz gibi uzun bir dişi var."},
+ {id:"kutupayisi",grp:"ayi",wiki:"Polar_bear",name:"Kutup Ayısı",diet:"et",hab:["kutup"],size:5,act:null,fact:"Çok iyi yüzer. Fokları avlar."},
+ {id:"penguen",grp:"kus",wiki:"Emperor_penguin",name:"İmparator Pengueni",diet:"et",hab:["kutup","deniz"],size:3,act:null,fact:"Uçamaz ama çok iyi yüzer."},
+ {id:"fennek",grp:"karnivor",wiki:"Fennec_fox",name:"Fenek Tilkisi",say:"Fenek tilkisi",diet:"hep",hab:["col"],size:1,act:"gece",fact:"Kocaman kulakları onu serin tutar."},
+ {id:"deve",grp:"toynak",wiki:"Dromedary",name:"Deve",diet:"ot",hab:["col"],size:5,act:"gunduz",fact:"Hörgücünde yağ saklar. Günlerce su içmeden durabilir."},
+ {id:"jaguar",grp:"kedi",wiki:"Jaguar",name:"Jaguar",diet:"et",hab:["orman"],size:4,act:null,fact:"Yüzmeyi çok sever."},
+ {id:"tembel",grp:"tuhaf",wiki:"Brown-throated_sloth",name:"Tembel Hayvan",diet:"ot",hab:["orman"],size:2,act:null,fact:"Çok yavaştır. Ağaçta baş aşağı asılır."},
+ {id:"bukalemun",grp:"surungen",wiki:"Panther_chameleon",name:"Bukalemun",diet:"bocek",hab:["orman"],size:1,act:"gunduz",fact:"Renk değiştirir. Uzun diliyle böcek yakalar."},
+ {id:"karincayiyen",grp:"tuhaf",wiki:"Giant_anteater",name:"Dev Karıncayiyen",diet:"bocek",hab:["savan","orman"],size:3,act:null,fact:"Çok uzun diliyle karınca toplar."},
+ {id:"kopekbaligi",grp:"deniz",wiki:"Great_white_shark",name:"Büyük Beyaz Köpek Balığı",diet:"et",hab:["deniz"],size:6,act:null,fact:"Dişleri düştükçe yenisi çıkar."},
+ {id:"tazmanya",grp:"karnivor",wiki:"Tasmanian_devil",name:"Tazmanya Canavarı",diet:"et",hab:["orman"],size:2,act:"gece",fact:"Küçüktür ama ısırığı çok güçlüdür."},
+ {id:"kanguru",grp:"tuhaf",wiki:"Red_kangaroo",name:"Kanguru",diet:"ot",hab:["savan","col"],size:4,act:null,fact:"Yavrusunu karnındaki kesede taşır."},
+ {id:"koala",grp:"tuhaf",wiki:"Koala",name:"Koala",diet:"ot",hab:["orman"],size:2,act:null,fact:"Günde yirmi saat kadar uyur."},
+ {id:"goril",grp:"primat",wiki:"Western_gorilla",name:"Goril",diet:"ot",hab:["orman"],size:5,act:"gunduz",fact:"En büyük maymundur."},
+ {id:"karbaykusu",grp:"kus",wiki:"Snowy_owl",name:"Kar Baykuşu",diet:"et",hab:["kutup"],size:2,act:null,fact:"Bembeyaz tüyleri karda saklanmasını sağlar."},
+ {id:"yunus",grp:"deniz",wiki:"Common_bottlenose_dolphin",name:"Yunus",diet:"et",hab:["deniz"],size:5,act:null,fact:"Balık değildir, memelidir. Çok akıllıdır."},
+ {id:"kapibara",grp:"tuhaf",wiki:"Capybara",name:"Kapibara",diet:"ot",hab:["su"],size:3,act:null,fact:"Dünyanın en büyük kemirgenidir."},
+ {id:"lemur",grp:"primat",wiki:"Ring-tailed_lemur",name:"Halka Kuyruklu Lemur",diet:"hep",hab:["orman"],size:2,act:"gunduz",fact:"Siyah beyaz çizgili uzun bir kuyruğu var."},
+ {id:"tapir",grp:"toynak",wiki:"Malayan_tapir",name:"Tapir",diet:"ot",hab:["orman"],size:5,act:null,fact:"Burnu kısa bir hortum gibidir."}
+,
+ {id:"aslan",grp:"kedi",wiki:"Lion",name:"Aslan",diet:"et",hab:["savan"],size:5,act:null,fact:"Erkeklerinin kocaman bir yelesi var. Sürü hâlinde yaşar."},
+ {id:"kaplan",grp:"kedi",wiki:"Tiger",name:"Kaplan",diet:"et",hab:["orman"],size:5,act:null,fact:"En büyük kedidir. Çizgilidir ve yüzmeyi sever."},
+ {id:"leopar",grp:"kedi",wiki:"African_leopard",name:"Leopar",diet:"et",hab:["savan","orman"],size:4,act:null,fact:"Avını ağacın tepesine taşır."},
+ {id:"karakal",grp:"kedi",wiki:"Caracal",name:"Karakulak",diet:"et",hab:["col","savan"],size:3,act:null,fact:"Kulaklarının ucunda siyah püsküller var. Çok yükseğe zıplar."},
+ {id:"orangutan",grp:"primat",wiki:"Bornean_orangutan",name:"Orangutan",diet:"ot",hab:["orman"],size:4,act:"gunduz",fact:"Turuncu tüylüdür. Hep ağaçlarda yaşar."},
+ {id:"sempanze",grp:"primat",wiki:"Chimpanzee",name:"Şempanze",diet:"hep",hab:["orman"],size:4,act:"gunduz",fact:"Çok akıllıdır. Çubukla karınca yakalar."},
+ {id:"mandril",grp:"primat",wiki:"Mandrill",name:"Mandril",diet:"hep",hab:["orman"],size:3,act:"gunduz",fact:"Yüzü kırmızı ve mavi renklidir."},
+ {id:"bozayi",grp:"ayi",wiki:"Grizzly_bear",name:"Boz Ayı",diet:"hep",hab:["orman","dag"],size:5,act:null,fact:"Kışın inine girip uzun bir uykuya yatar."},
+ {id:"orka",grp:"deniz",wiki:"Orca",name:"Orka",diet:"et",hab:["deniz","kutup"],size:6,act:null,fact:"Katil balina da denir. Aslında yunusların akrabasıdır."},
+ {id:"timsah",grp:"surungen",wiki:"Nile_crocodile",name:"Timsah",diet:"et",hab:["su"],size:5,act:null,fact:"Suyun içinde gizlenir. Isırığı çok güçlüdür."},
+ {id:"flamingo",grp:"kus",wiki:"Greater_flamingo",name:"Flamingo",diet:"hep",hab:["su"],size:3,act:null,fact:"Pembe rengini yediği minik karideslerden alır."},
+ {id:"zebra",grp:"toynak",wiki:"Plains_zebra",name:"Zebra",diet:"ot",hab:["savan"],size:5,act:"gunduz",fact:"Her zebranın çizgileri farklıdır."}
+];
+// dino:false => dinozor değil
+window.DINOS = [
+ {id:"trex",grp:"theropod",wiki:"Tyrannosaurus",name:"T-Rex",say:"Ti Reks",diet:"et",size:6,dino:true,kg:8800,fact:"Isırığı çok güçlüydü. Kolları çok kısaydı."},
+ {id:"triceratops",grp:"boynuz",wiki:"Triceratops",name:"Triceratops",say:"Triseratops",diet:"ot",size:6,dino:true,kg:8000,fact:"Başında üç boynuz vardı."},
+ {id:"stegosaurus",grp:"zirh",wiki:"Stegosaurus",name:"Stegosaurus",say:"Stegosorus",diet:"ot",size:6,dino:true,kg:3800,fact:"Sırtında plakalar, kuyruğunda dikenler vardı."},
+ {id:"ankylosaurus",grp:"zirh",wiki:"Ankylosaurus",name:"Ankylosaurus",say:"Ankilosorus",diet:"ot",size:6,dino:true,kg:6400,fact:"Zırhlıydı. Kuyruğunun ucunda topuz vardı."},
+ {id:"brachiosaurus",grp:"sauropod",wiki:"Brachiosaurus",name:"Brachiosaurus",say:"Brakiyosorus",diet:"ot",size:7,dino:true,kg:37000,fact:"Ön bacakları uzundu. Ağaçların tepesine uzanırdı."},
+ {id:"diplodocus",grp:"sauropod",wiki:"Diplodocus",name:"Diplodocus",say:"Diplodokus",diet:"ot",size:7,dino:true,kg:13000,fact:"Kırbaç gibi upuzun bir kuyruğu vardı."},
+ {id:"argentinosaurus",grp:"sauropod",wiki:"Argentinosaurus",name:"Argentinosaurus",say:"Arjantinosorus",diet:"ot",size:7,dino:true,kg:73000,fact:"Yaşamış en büyük dinozorlardan biridir."},
+ {id:"spinosaurus",grp:"yelken",wiki:"Spinosaurus",name:"Spinosaurus",say:"Spinosorus",diet:"et",size:6,dino:true,kg:7400,fact:"Sırtında kocaman bir yelken vardı. Çok iyi yüzerdi, kuyruğu kürek gibiydi."},
+ {id:"velociraptor",grp:"theropod",wiki:"Velociraptor",name:"Velociraptor",say:"Velosiraptor",diet:"et",size:3,dino:true,kg:17,fact:"Tüyleri vardı ve bir hindi kadardı. Filmdekinden çok daha küçüktü!"},
+ {id:"allosaurus",grp:"theropod",wiki:"Allosaurus",name:"Allosaurus",say:"Allosorus",diet:"et",size:6,dino:true,kg:2200,fact:"T-Rex'ten çok önce yaşamış büyük bir avcıydı."},
+ {id:"parasaurolophus",grp:"gaga",wiki:"Parasaurolophus",name:"Parasaurolophus",say:"Parasorolofus",diet:"ot",size:6,dino:true,kg:2600,fact:"Başındaki boru gibi tepeyle ses çıkarırdı."},
+ {id:"pachycephalosaurus",grp:"gaga",wiki:"Pachycephalosaurus",name:"Pachycephalosaurus",say:"Pakisefalosorus",diet:"ot",size:5,dino:true,kg:410,fact:"Kafası kubbe gibi kalın ve sertti."},
+ {id:"iguanodon",grp:"gaga",wiki:"Iguanodon",name:"Iguanodon",say:"İguanodon",diet:"ot",size:6,dino:true,kg:3500,fact:"Başparmağında sivri bir diken vardı."},
+ {id:"carnotaurus",grp:"theropod",wiki:"Carnotaurus",name:"Carnotaurus",say:"Karnotorus",diet:"et",size:6,dino:true,kg:1600,fact:"Başında boğa gibi iki küçük boynuz vardı."},
+ {id:"giganotosaurus",grp:"theropod",wiki:"Giganotosaurus",name:"Giganotosaurus",say:"Giganotosorus",diet:"et",size:6,dino:true,kg:7000,fact:"T-Rex kadar büyük bir avcıydı."},
+ {id:"therizinosaurus",grp:"theropod",wiki:"Therizinosaurus",name:"Therizinosaurus",say:"Terizinosorus",diet:"ot",size:6,dino:true,kg:4000,fact:"Kollarında kılıç gibi upuzun pençeler vardı."},
+ {id:"dilophosaurus",grp:"theropod",wiki:"Dilophosaurus",name:"Dilophosaurus",say:"Dilofosorus",diet:"et",size:5,dino:true,kg:400,fact:"Başında iki ince tepe vardı."},
+ {id:"compsognathus",grp:"theropod",wiki:"Compsognathus",name:"Compsognathus",say:"Kompsognatus",diet:"et",size:2,dino:true,kg:3,fact:"Tavuk kadar küçük bir dinozordu."},
+ {id:"microraptor",grp:"theropod",wiki:"Microraptor",name:"Microraptor",say:"Mikroraptor",diet:"et",size:2,dino:true,kg:1,fact:"Kollarında ve bacaklarında, dört kanadı vardı."},
+ {id:"styracosaurus",grp:"boynuz",wiki:"Styracosaurus",name:"Styracosaurus",say:"Stirakosorus",diet:"ot",size:5,dino:true,kg:2250,fact:"Başının etrafı uzun boynuzlarla doluydu."},
+ {id:"kentrosaurus",grp:"zirh",wiki:"Kentrosaurus",name:"Kentrosaurus",say:"Kentrosorus",diet:"ot",size:5,dino:true,kg:1100,fact:"Sırtında plakalar, omuzlarında ve kuyruğunda uzun dikenler vardı."},
+ {id:"pyroraptor",grp:"theropod",wiki:"Pyroraptor",name:"Pyroraptor",say:"Payroraptor",diet:"et",size:3,dino:true,fact:"Adı ateş hırsızı demek. Fosili bir orman yangınından sonra bulundu."},
+ {id:"baryonyx",grp:"yelken",wiki:"Baryonyx",name:"Baryonyx",say:"Bariyoniks",diet:"et",size:6,dino:true,kg:1600,fact:"Başparmağında kanca gibi kocaman bir pençe vardı. Balık avlardı."},
+ {id:"sinoceratops",grp:"boynuz",wiki:"Sinoceratops",name:"Sinoceratops",say:"Sinoseratops",diet:"ot",size:5,dino:true,kg:2000,fact:"Başının arkasındaki kemik yakada kıvrık boynuzlar vardı."},
+ {id:"pteranodon",grp:"ucan",wiki:"Pteranodon",name:"Pteranodon",diet:"et",size:4,dino:false,kg:50,fact:"Uçan bir sürüngendir. Dinozor değildir!"},
+ {id:"quetzalcoatlus",grp:"ucan",wiki:"Quetzalcoatlus",name:"Quetzalcoatlus",say:"Ketzalkoatlus",diet:"et",size:6,dino:false,kg:225,fact:"Zürafa kadar uzun, uçan bir sürüngendir. Dinozor değildir!"},
+ {id:"mosasaurus",grp:"denizs",wiki:"Mosasaurus",name:"Mosasaurus",say:"Mozasorus",diet:"et",size:7,dino:false,kg:10000,fact:"Denizde yaşayan dev bir sürüngendir. Dinozor değildir!"},
+ {id:"elasmosaurus",grp:"denizs",wiki:"Elasmosaurus",name:"Elasmosaurus",say:"Elazmosorus",diet:"et",size:6,dino:false,fact:"Upuzun boynuyla denizde yüzerdi. Dinozor değildir!"},
+ {id:"dimetrodon",grp:"yelken",wiki:"Dimetrodon",name:"Dimetrodon",diet:"et",size:4,dino:false,fact:"Sırtında yelken var ama dinozor değildir! Dinozorlardan da önce yaşadı."}
+];
+
+window.SKEL=["allosaurus", "argentinosaurus", "brachiosaurus", "carnotaurus", "compsognathus", "dimetrodon", "diplodocus", "elasmosaurus", "giganotosaurus", "iguanodon", "mosasaurus", "pachycephalosaurus", "parasaurolophus", "pteranodon", "quetzalcoatlus", "spinosaurus", "stegosaurus", "styracosaurus", "trex", "triceratops", "velociraptor"];
+window.VOICE={};
+window.FV={"img/iguanodon.jpg": "3c604e17", "img/triceratops_sk.jpg": "e2144d8c", "img/diplodocus.jpg": "0c78a745", "img/kakapo.jpg": "6ba3356f", "img/komodo.jpg": "357e93e2", "img/takin.jpg": "b56dcd40", "img/velociraptor_sk.jpg": "39611c19", "img/quetzalcoatlus.jpg": "89e947f4", "img/brachiosaurus_sk.jpg": "b94e7922", "img/trex_sk.jpg": "d1db3860", "img/dimetrodon_sk.jpg": "9e7d4b03", "img/stegosaurus_sk.jpg": "87f1d9bb", "img/bukalemun.jpg": "885c2fab", "img/dilophosaurus.jpg": "a7d2ca96", "img/elasmosaurus_sk.jpg": "7081d29b", "img/parasaurolophus.jpg": "cc60b221", "img/pachycephalosaurus_sk.jpg": "be88c080", "img/kirmizipanda.jpg": "6f91e632", "img/carnotaurus_sk.jpg": "182908e4", "img/okapi.jpg": "05b1efd6", "img/iguanodon_sk.jpg": "35fff284", "img/pyroraptor.jpg": "3faf6776", "img/styracosaurus_sk.jpg": "afbad793", "img/stegosaurus.jpg": "b4b8279d", "img/karakal.jpg": "25ceb126", "img/velociraptor.jpg": "7f46a424", "img/mavibalina.jpg": "3a60a2de", "img/narval.jpg": "4206fc92", "img/flamingo.jpg": "af4a05c9", "img/bozayi.jpg": "b564d142", "img/zurafa.jpg": "934c7a54", "img/ankylosaurus.jpg": "568f58e5", "img/zebra.jpg": "bfe2c821", "img/ornitorenk.jpg": "bf048249", "img/spinosaurus.jpg": "54c7c688", "img/leopar.jpg": "26effe3c", "img/sempanze.jpg": "7a04a78e", "img/karleopari.jpg": "63e1ddbb", "img/quetzalcoatlus_sk.jpg": "1a3f702a", "img/mandril.jpg": "d97885a8", "img/sinoceratops.jpg": "0a8af13c", "img/pangolin.jpg": "b84c4c32", "img/giganotosaurus_sk.jpg": "5d6694c3", "img/timsah.jpg": "fea2e946", "img/deve.jpg": "4eeeba9a", "img/ahtapot.jpg": "12712707", "img/devpanda.jpg": "f1cc33b2", "img/elasmosaurus.jpg": "9e8cb11e", "img/pachycephalosaurus.jpg": "09b2ba99", "img/trex.jpg": "a12df189", "img/orangutan.jpg": "70225e07", "img/compsognathus.jpg": "509ac614", "img/suaygiri.jpg": "7b639778", "img/tamarin.jpg": "93114838", "img/goril.jpg": "7d7f8922", "img/kaplan.jpg": "4376a6a7", "img/fil.jpg": "5d97b1b3", "img/aksolotl.jpg": "63257361", "img/diplodocus_sk.jpg": "2068ce07", "img/spinosaurus_sk.jpg": "9fddabef", "img/argentinosaurus_sk.jpg": "0275be19", "img/mosasaurus.jpg": "69b52789", "img/baryonyx.jpg": "dbea2dd1", "img/parasaurolophus_sk.jpg": "58199b06", "img/ayeaye.jpg": "8b1543e1", "img/penguen.jpg": "a333b9dd", "img/mosasaurus_sk.jpg": "91d51e27", "img/aslan.jpg": "5ad45cc4", "img/dimetrodon.jpg": "c1611804", "img/cita.jpg": "9535e38b", "img/kutupayisi.jpg": "b5a95347", "img/kanguru.jpg": "b9a8d239", "img/allosaurus_sk.jpg": "2b8fb866", "img/saiga.jpg": "bda9ad03", "img/pteranodon_sk.jpg": "673e208b", "img/pteranodon.jpg": "6c8e7e05", "img/kopekbaligi.jpg": "0727c2fd", "img/therizinosaurus.jpg": "a9e672bd", "img/fennek.jpg": "d8072777", "img/allosaurus.jpg": "ec086716", "img/kentrosaurus.jpg": "ffece4c4", "img/binturong.jpg": "e4dbeab2", "img/tapir.jpg": "9ba6585c", "img/karincayiyen.jpg": "1316ac05", "img/brachiosaurus.jpg": "9bf3c3f7", "img/gergedan.jpg": "0105ba74", "img/yunus.jpg": "6b5c3d5f", "img/argentinosaurus.jpg": "02d88eaf", "img/koala.jpg": "867762d9", "img/fossa.jpg": "b49b59cc", "img/kapibara.jpg": "40ca600e", "img/orka.jpg": "78974f8d", "img/styracosaurus.jpg": "c455ffd0", "img/carnotaurus.jpg": "ed456738", "img/giganotosaurus.jpg": "c2cda1e3", "img/tazmanya.jpg": "04bb84d8", "img/jaguar.jpg": "a43fbdfe", "img/karbaykusu.jpg": "8d035d19", "img/tembel.jpg": "f50c4630", "img/compsognathus_sk.jpg": "ae7db08d", "img/lemur.jpg": "abcc5ef3", "img/microraptor.jpg": "2ef2a1a6", "img/triceratops.jpg": "f37d1ff0"};
+window.CREDITS={"fossa": "Cryptoprocta_Ferox.JPG", "tamarin": "Tamarin-lion (Biodome).jpg", "okapi": "Saint-Aignan_(Loir-et-Cher)._Okapi.jpg", "ayeaye": "Aye-aye (Daubentonia madagascariensis), Tsimbazaza Zoo, Madagascar (3897947810).jpg", "pangolin": "Philippine Pangolins by Gregg Yan.jpg", "aksolotl": "Axolotl ambystoma mexicanum anfibio ASAG.jpg", "ornitorenk": "Platypus (Ornithorhynchus anatinus). First Description 1799.jpg", "kakapo": "Sirocco_full_length_portrait.jpg", "binturong": "Binturong_in_Overloon.jpg", "saiga": "Saiga_antelope_at_the_Stepnoi_Sanctuary.jpg", "argentinosaurus": "Argentinosaurus-ZE-001.png", "spinosaurus": "Spinosaurus aegyptiacus life reconstruction.png", "velociraptor": "Velociraptor Restoration.png", "allosaurus": "Allosaurus Life Reconstruction.jpg", "parasaurolophus": "Life reconstruction of Parasaurolophus walkeri.png", "pachycephalosaurus": "Pachycephalosaurus Reconstruction.jpg", "iguanodon": "Iguanodon paleoart 2025.png", "carnotaurus": "Carnotaurus Reconstruction (2022).png", "giganotosaurus": "Giganotosaurus carolinii by durbed.jpg", "therizinosaurus": "Therizinosaurus Restoration.png", "triceratops": "Triceratops TD.png", "stegosaurus": "Stegosaurus stenops Life Reconstruction.png", "ankylosaurus": "Ankylosaurus magniventris reconstruction.png", "brachiosaurus": "Brachiosaurus NT new.jpg", "diplodocus": "202005 Diplodocus carnegii.png", "dilophosaurus": "Life reconstruction of Dilophosaurus wetherilli.png", "compsognathus": "Compsognathus Conty.png", "microraptor": "Microraptor Restoration.png", "styracosaurus": "Styracosaurus albertensis.png", "pteranodon": "202009 Pteranodon longiceps.png", "quetzalcoatlus": "Life restoration of a group of giant azhdarchids, Quetzalcoatlus northropi, foraging on a Cretaceous fern prairie.png", "mosasaurus": "Mosasaurus missouriensis NT.png", "elasmosaurus": "Elasmosaurus NT.jpg", "dimetrodon": "Dimetrodon NT2 small.jpg", "trex": "Tyrannosaurus-rex-Profile-steveoc86 (coloured).png", "takin": "Mishmi-Takin Budorcas taxicolor taxicolor Zoo Augsburg-07.jpg", "karleopari": "Irbis4.JPG", "kirmizipanda": "Red_Panda_(24986761703).jpg", "devpanda": "Grosser_Panda.JPG", "cita": "Male_cheetah_facing_left_in_South_Africa.jpg", "zurafa": "Giraffe_Mikumi_National_Park.jpg", "fil": "178_Male_African_bush_elephant_in_Etosha_National_Park_Photo_by_Giles_Laurent.jpg", "gergedan": "109_Male_White_rhinoceros_walking_in_the_Kalahari_Desert_of_Namibia_Photo_by_Giles_Laurent.jpg", "suaygiri": "Portrait_Hippopotamus_in_the_water.jpg", "komodo": "202306_Varanus_komodoensis.jpg", "mavibalina": "Image-Blue Whale and Hector Dolphine Colored.jpg", "ahtapot": "Octopus2.jpg", "narval": "Pod Monodon monoceros.jpg", "kutupayisi": "Polar_Bear_-_Alaska_(cropped).jpg", "penguen": "Aptenodytes_forsteri_-Snow_Hill_Island,_Antarctica_-adults_and_juvenile-8.jpg", "fennek": "Fennec_Fox_Vulpes_zerda.jpg", "deve": "Camelus_dromedarius_in_Nuweiba.jpg", "jaguar": "Standing_jaguar.jpg", "tembel": "Bradypus.jpg", "bukalemun": "Panther_chameleon_(Furcifer_pardalis)_male_Nosy_Be.jpg", "karincayiyen": "Myresluger2.jpg", "kopekbaligi": "White_shark.jpg", "tazmanya": "Sarcophilus_harrisii_taranna.jpg", "kanguru": "Red_kangaroo_-_melbourne_zoo.jpg", "koala": "Koala_climbing_tree.jpg", "goril": "Male_gorilla_in_SF_zoo.jpg", "karbaykusu": "Bubo scandiacus (Linnaeus, 1758) Male.jpg", "yunus": "Tursiops_truncatus_01-cropped.jpg", "kapibara": "Capybaracropped.jpg", "lemur": "Ring tailed lemur and twins.jpg", "tapir": "Schabrackentapir_Tapirus_indicus_Tiergarten-Nuernberg-1.jpg", "trex_sk": "Tyrannosaurus_Rex_Holotype.jpg", "triceratops_sk": "LA-Triceratops_mount-2.jpg", "stegosaurus_sk": "Journal.pone.0138352.g001A.jpg", "brachiosaurus_sk": "Brachiosaurus_mount.jpg", "diplodocus_sk": "CM_Diplodocus.jpg", "argentinosaurus_sk": "Argentinosaurus_skeleton,_PLoS_ONE.png", "spinosaurus_sk": "FSAC-KK-11888.jpg", "velociraptor_sk": "Velociraptor_skeleton_white_background.jpg", "allosaurus_sk": "WLA_hmns_Allosaurus_White_Background.jpg", "parasaurolophus_sk": "FMNH_Parasaurolophus_fossil.jpg", "pachycephalosaurus_sk": "Pachycephalosaurus_wyomingensis_ROM.jpg", "iguanodon_sk": "Iguanodon_de_Bernissart_IRSNB_01.JPG", "carnotaurus_sk": "Carnotaurus,_Chlupáč_Museum,_Prague-2.jpg", "giganotosaurus_sk": "Giganotosaurus_at_Fernbank.jpg", "compsognathus_sk": "Compy.jpg", "styracosaurus_sk": "StyracosaurCMN2.jpg", "pteranodon_sk": "Pteranodon_amnh_martyniuk.jpg", "quetzalcoatlus_sk": "Quetzalcoatlus_northropi.jpg", "mosasaurus_sk": "Mosasaurus_hoffmannii_-_skeleton.jpg", "elasmosaurus_sk": "Elasomosaurus_Face_Clean.png", "dimetrodon_sk": "Dimetrodon_incisivum_01.jpg", "aslan": "020_The_lion_king_Snyggve_in_the_Serengeti_National_Park_Photo_by_Giles_Laurent.jpg", "kaplan": "Bengal_tiger_(Panthera_tigris_tigris)_female_3_crop.jpg", "leopar": "Leopard_(Panthera_pardus_pardus)_Kruger.jpg", "karakal": "Caracal_on_the_road,_early_morning_in_Kgalagadi_(36173878220)_(cropped).jpg", "orangutan": "Tanjung_Puting30477.jpg", "sempanze": "015_Chimpanzee_at_Kibale_forest_National_Park_Photo_by_Giles_Laurent.jpg", "mandril": "Mandrill_Albert_September_2015_Zoo_Berlin_(2).jpg", "bozayi": "GrizzlyBearJeanBeaufort.jpg", "orka": "Killerwhales_jumping.jpg", "timsah": "NileCrocodile.jpg", "flamingo": "010_Greater_flamingos_male_and_female_in_the_Camargue_during_mating_season_Photo_by_Giles_Laurent.jpg", "zebra": "Equus_quagga_burchellii_-_Etosha,_2014.jpg", "kentrosaurus": "Kentrosaurus TD.png", "pyroraptor": "Pyroraptor olympius reconstruction.png", "baryonyx": "Life reconstruction of Baryonyx walkeri.png", "sinoceratops": "Sinoceratops zhuchengensis.png"};
+</script>
+<script>
+"use strict";
+// ---------- vocab ----------
+const DIET={et:{i:"🥩",l:"Et"},ot:{i:"🌿",l:"Bitki"},hep:{i:"🍎🥩",l:"Her şey"},bocek:{i:"🐜",l:"Böcek"}};
+const HAB={orman:{i:"🌳",l:"Orman",loc:"ormanda"},savan:{i:"🌾",l:"Savan",loc:"savanda"},col:{i:"🏜️",l:"Çöl",loc:"çölde"},kutup:{i:"❄️",l:"Kutup",loc:"kutupta"},deniz:{i:"🌊",l:"Deniz",loc:"denizde"},su:{i:"🏞️",l:"Nehir ve göl",loc:"nehirlerde ve göllerde"},dag:{i:"🏔️",l:"Dağ",loc:"dağlarda"}};
+const SIZE=[null,{i:"🐿️",l:"sincap"},{i:"🐈",l:"kedi"},{i:"🐕",l:"köpek"},{i:"🧍",l:"insan"},{i:"🐎",l:"at"},{i:"🚚",l:"kamyon"},{i:"✈️",l:"uçak"}];
+const ACT={gunduz:{i:"☀️",l:"Gündüz"},gece:{i:"🌙",l:"Gece"}};
+const AVATARS=["🦊","🦖","🐙","🦉"];
+const PRAISE=["Evet!","Harika!","Süper!","Aferin!","Bravo!","Çok güzel!"];
+const OOPS=["Hoppala! Bu değil, bir daha dene!","Ups! Başka birini seç!","Az kaldı! Bir daha bak!","Hihi, o değil! Tekrar dene!"];
+const TEST_LINE="Merhaba! Ben Hayvan Kâşifi. Velosiraptor, Pakisefalosorus, Ornitorenk.";
+const OOPS_PHOTO=["Hoppala!","Ups!","Hihi, o değil!"];const STICKERS=["🙈","🤪","🙃","😜","🤭"];
+const WORLDS={a:{list:ANIMALS,past:false},d:{list:DINOS,past:true}};
+const BYID={};ANIMALS.forEach(c=>{c.w="a";BYID[c.id]=c});DINOS.forEach(c=>{c.w="d";BYID[c.id]=c});
+const sayName=c=>c.say||c.name;
+const img=(c,sk)=>{const f=`img/${c.id}${sk?"_sk":""}.jpg`;return f+"?"+((window.FV||{})[f]||"")};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pic=(src,extra="")=>`<div class="pic"><img src="${src}" alt="" decoding="async" ${extra}></div>`;
+const qm=w=>{const v=(w.toLocaleLowerCase("tr").match(/[aıoueiöü]/g)||["e"]).pop();return w+" "+({a:"mı",ı:"mı",o:"mu",u:"mu",e:"mi",i:"mi",ö:"mü",ü:"mü"}[v])+"?"};
+const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[m]));
+
+// ---------- sentences ----------
+const S={
+  diet(c){const p=WORLDS[c.w].past,n=sayName(c),y=p?"yerdi":"yer";
+    return {et:`${n} et ${y}.`,ot:`${n} bitki ${y}: ot, yaprak, meyve.`,hep:`${n} hem bitki hem et ${y}. Yani her şeyi ${y}.`,bocek:`${n} böcek ${y}.`}[c.diet]},
+  hab(c){return `${sayName(c)} ${c.hab.map(h=>HAB[h].loc).join(" ve ")} yaşar.`},
+  size(c){const p=WORLDS[c.w].past,s=SIZE[c.size];return `${sayName(c)} ${s.l} kadar ${c.size<=2?"küçük":"büyük"}${p?"tü":"tür"}.`},
+  act(c){return c.act==="gece"?`${sayName(c)} gece uyanıktır, gündüz uyur.`:`${sayName(c)} gündüz uyanıktır, gece uyur.`},
+};
+
+// weight compared to things a child knows: the first unit it is at least as heavy as
+const WUNITS=[{i:"🐘",l:"fil",kg:6000},{i:"🚗",l:"araba",kg:1500},{i:"🦁",l:"aslan",kg:190},{i:"🧒",l:"çocuk",kg:20},{i:"🐈",l:"kedi",kg:4},{i:"🐔",l:"tavuk",kg:2}];
+const NUMS={0.5:"yarım",1:"bir",1.5:"bir buçuk",2:"iki",2.5:"iki buçuk",3:"üç",3.5:"üç buçuk",4:"dört",4.5:"dört buçuk",5:"beş",5.5:"beş buçuk",6:"altı",7:"yedi",8:"sekiz",9:"dokuz",10:"on",11:"on bir",12:"on iki"};
+function weight(c){if(!c.kg)return null;
+  for(const u of WUNITS){let n=Math.round(c.kg/u.kg*2)/2;if(n>=1||u===WUNITS[WUNITS.length-1]){if(n>6)n=Math.round(n);n=Math.max(.5,Math.min(12,n));
+    const p=WORLDS[c.w].past;
+    return {u,n,html:`<span class="wt">${u.i.repeat(Math.floor(n))}${n%1?`<span class="half">${u.i}</span>`:""}</span>`,t:`${sayName(c)} ${NUMS[n]} ${u.l} kadar ağır${p?"dı":"dır"}.`}}}}
+
+// ---------- storage ----------
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// each version keeps its own saves (v1: "hk_", v2 preview: "hk2_")
+const SP=document.documentElement.dataset.sp||"hk_";
+let profiles=store.get(SP+"profiles",{});
+const KIDS={aslan:{name:"Aslan",img:"img/kids/aslan.png",other:"kurt"},kurt:{name:"Kurt",img:"img/kids/kurt.png",other:"aslan"}};
+if(profiles.p1&&!profiles.aslan){profiles.aslan=profiles.p1;delete profiles.p1}
+let who=store.get(SP+"who","aslan");if(!KIDS[who])who="aslan";
+function prof(){if(!profiles[who])profiles[who]={seen:{a:[],d:[]},stars:{},level:1,streak:0};return profiles[who]}
+function save(){store.set(SP+"profiles",profiles)}
+
+// ---------- speech ----------
+const TTS={ok:"speechSynthesis" in window,voice:null};
+function pickVoice(){if(!TTS.ok)return;const en=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang));TTS.en=en.find(v=>/samantha/i.test(v.name))||en.find(v=>/en-US/i.test(v.lang))||en[0]||null;const vs=speechSynthesis.getVoices().filter(v=>/^tr/i.test(v.lang));TTS.voice=vs.find(v=>/premium|enhanced|geliştirilmiş/i.test(v.name))||vs.find(v=>/yelda/i.test(v.name))||vs[0]||null}
+if(TTS.ok){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+// Recorded voice clips (voice/<hash>.mp3) are used when present; otherwise the device's Turkish voice.
+const VOICE=window.VOICE||{};
+const vh=t=>{let x=2166136261;for(const ch of t){x^=ch.codePointAt(0);x=Math.imul(x,16777619)>>>0}return x.toString(16)};
+const clips={};let src=null;
+function clip(t){const k=vh(t);if(!VOICE[k])return null;
+  AC=AC||new (window.AudioContext||window.webkitAudioContext)();
+  return clips[k]=clips[k]||fetch(`voice/${k}.mp3?${(window.FV||{})[`voice/${k}.mp3`]||""}`).then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b)).catch(()=>null)}
+let tok=0;
+function hush(){tok++;if(src){try{src.stop()}catch(e){}src=null}if(TTS.ok)try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(e){}}
+// iPhone/iPad: play sound even when the silent switch is on, and wake speech + audio inside the first tap
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume();const b=AC.createBuffer(1,1,22050),n=AC.createBufferSource();n.buffer=b;n.connect(AC.destination);n.start(0)}catch(e){}
+  try{if(TTS.ok){pickVoice();speechSynthesis.resume();const u=new SpeechSynthesisUtterance(" ");u.volume=0;u.lang="tr-TR";speechSynthesis.speak(u)}}catch(e){}
+}
+let speaking=false;
+function say(parts,done){
+  hush();const my=tok;let i=0;speaking=true;
+  const next=()=>{
+    if(my!==tok)return;
+    if(i>=parts.length){speaking=false;done&&done();return}
+    const p=typeof parts[i]==="string"?{t:parts[i]}:parts[i];i++;
+    p.on&&p.on();
+    let fin=false;const end=()=>{if(fin)return;fin=true;clearTimeout(fb);p.off&&p.off();if(my===tok)setTimeout(next,220)};
+    let fb=setTimeout(end,2600+p.t.length*110);
+    const c=p.lang?null:clip(p.t);
+    if(c){c.then(buf=>{if(my!==tok||fin)return;if(!buf){speak();return}clearTimeout(fb);fb=setTimeout(end,buf.duration*1000+1500);
+        if(AC.state==="suspended")AC.resume();src=AC.createBufferSource();src.buffer=buf;src.connect(AC.destination);src.onended=end;src.start()});return}
+    speak();
+    function speak(){if(TTS.ok){const u=new SpeechSynthesisUtterance(p.t);u.lang=p.lang||"tr-TR";const vv=p.lang?TTS.en:TTS.voice;if(vv)u.voice=vv;u.rate=.95;u.pitch=1;u.onend=end;u.onerror=end;try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(e){}}}
+  };
+  next();
+}
+// ---------- sfx ----------
+let AC=null;
+function sfx(kind){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==="suspended")AC.resume();
+  if(kind==="no"){const o=AC.createOscillator(),g=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain(),t=AC.currentTime;
+    o.type="sine";o.frequency.setValueAtTime(320,t);o.frequency.exponentialRampToValueAtTime(140,t+.45);l.frequency.value=18;lg.gain.value=40;l.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.25,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(AC.destination);o.start(t);l.start(t);o.stop(t+.55);l.stop(t+.55);return}
+  const notes=kind==="ok"?[660,880,1320]:[523,659,784,1046];
+  notes.forEach((f,k)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=kind==="no"?"triangle":"sine";o.frequency.value=f;
+    const t=AC.currentTime+k*.11;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.4)})}catch(e){}}
+function burst(el){const r=el.getBoundingClientRect();for(let k=0;k<16;k++){const s=document.createElement("span");s.className="fx";s.textContent=rnd(["⭐","✨","🎉","🌟"]);
+  s.style.left=r.left+r.width/2+"px";s.style.top=r.top+r.height/2+"px";s.style.setProperty("--dx",(Math.random()*500-250)+"px");s.style.setProperty("--dy",(Math.random()*-400-60)+"px");s.style.setProperty("--r",(Math.random()*360)+"deg");
+  document.body.appendChild(s);setTimeout(()=>s.remove(),1200)}}
+
+// ---------- render helpers ----------
+const app=document.getElementById("app");
+let handlers={};
+let onLeave=null;
+function view(html,h){hush();speaking=false;if(onLeave){const f=onLeave;onLeave=null;f()}handlers=h||{};app.innerHTML=html;app.querySelectorAll("img").forEach(im=>im.addEventListener("error",()=>{im.replaceWith(Object.assign(document.createElement("div"),{textContent:"🐾",style:"font-size:80px;display:grid;place-items:center;height:100%"}))}))}
+app.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;const f=handlers[b.dataset.a];f&&f(b.dataset.v,b,e)});
+const homeBtn=`<button class="btn icon" data-a="home" aria-label="Ana ekran">🏠</button>`;
+const sayBtn=`<button class="btn icon" data-a="again" aria-label="Tekrar dinle">🔊</button>`;
+function preload(list){list.forEach(src=>{const i=new Image();i.src=src})}
+
+// ---------- screens ----------
+// The site has one page per game: "" = Oyun Dünyası, "bilgi/" = Bilgi Yarışması, "delik/" = Büyüyen Delik.
+const ROUTE=document.documentElement.dataset.route||"";
+const BASE=(document.querySelector("base")||{}).href||location.href.replace(/[^/]*$/,"");
+const kidImg=(k,cls="")=>`<img class="kid ${cls}" src="${KIDS[k].img}" alt="${KIDS[k].name}">`;
+const kidFace=k=>`<span class="face"><img src="${KIDS[k].img}" alt="${KIDS[k].name}"></span>`;
+function go(route){try{history.pushState({route},"",new URL(route?route+"/":"",BASE).href)}catch(e){}show(route)}
+function show(route){route=route||"";if(route==="bilgi")quizHome(true);else if(route==="delik")holeMaps();else if(route==="kosu")runMenu();else hub()}
+window.addEventListener("popstate",()=>{const r=(history.state&&history.state.route)||(location.pathname.match(/\/(bilgi|delik|kosu)\/?$/)||[])[1]||"";show(r)});
+function start(){
+  document.body.classList.remove("dino");
+  view(`<div class="screen start">
+    <h1 class="logo">Aslan & Kurt<small>Oyun Dünyası</small></h1>
+    <div class="pickkids">${Object.keys(KIDS).map(k=>`<button class="btn kidbtn" data-a="pick" data-v="${k}" aria-label="${KIDS[k].name}">${kidImg(k)}<b>${KIDS[k].name}</b></button>`).join("")}</div>
+    <button class="btn corner" data-a="parent" aria-label="Ebeveyn köşesi">⚙️</button></div>`,
+  {pick(k){unlockAudio();who=k;store.set(SP+"who",k);prof();save();sfx("ok");setTimeout(()=>{show(ROUTE);say([`Merhaba ${KIDS[k].name}!`,...(ROUTE?[]:["Hangi oyunu oynamak istersin?"])])},150)},parent});
+}
+function hub(){
+  document.body.classList.remove("dino");holeStats();
+  const P=prof(),H=P.hole,quizN=P.seen.a.length+P.seen.d.length;
+  view(`<div class="screen hub">
+    <div class="hubkid" data-a="who" role="button" aria-label="Oyuncu değiştir">${kidImg(who)}<span class="swap">🔄</span></div>
+    <div class="hubmain">
+      <div class="bar"><h1 class="hubtitle">Aslan & Kurt<small>Oyun Dünyası</small></h1><div class="grow"></div><button class="btn icon" data-a="album" aria-label="Defter">📖</button>${sayBtn}</div>
+      <div class="games">
+        <button class="btn game g-bilgi" data-a="go" data-v="bilgi"><span class="big">🧠</span><span class="gsub">🐾 🦖</span><span class="count">⭐ ${quizN}</span></button>
+        <button class="btn game g-delik" data-a="go" data-v="delik"><span class="big">🕳️</span><span class="gsub">🍭 🚗 🦖</span><span class="count">🏅 ${H.badges}</span></button>
+        <button class="btn game g-kosu" data-a="go" data-v="kosu"><span class="big">🚙</span><span class="gsub">🦖 ⛏️</span><span class="count">⭐ ${Object.values(runStats().stars).reduce((a,b)=>a+b,0)}</span></button>
+      </div></div></div>`,
+  {go(r){sfx("ok");go(r)},who:start,album:()=>album("a"),again:ask});
+  function ask(){say(["Hangi oyunu oynamak istersin? Bilgi yarışması mı, büyüyen delik mi, macera yolu mu?"])}
+}
+function quizHome(greet){
+  document.body.classList.remove("dino");
+  const P=prof();
+  const card=(w,cls,lab)=>{const L=WORLDS[w].list,seen=P.seen[w].length,pics=shuffle(L).slice(0,3);
+    return `<button class="btn world ${cls}" data-a="go" data-v="${w}"><div class="pics">${pics.map(c=>`<img src="${img(c)}" alt="">`).join("")}</div>
+    <div class="label">${lab}</div><div class="meter"><i style="width:${Math.round(seen/L.length*100)}%"></i></div><div class="count">${seen} / ${L.length}</div></button>`};
+  view(`<div class="screen">
+    <div class="bar">${homeBtn}${kidFace(who)}<div class="grow"></div>
+      <button class="btn icon" data-a="album" aria-label="Albüm">📖</button>${sayBtn}</div>
+    <div class="worlds two">${card("a","anim","🐾 🦁")}${card("d","dinow","🦖 🦕")}</div></div>`,
+  {home:()=>go(""),go(w){sfx("ok");round(w)},album:()=>album("a"),again:()=>say(["Hayvanlar mı, dinozorlar mı?"])});
+  if(greet)say(["Bilgi yarışması! Hayvanlar mı, dinozorlar mı?"]);
+}
+
+// ---------- learn card ----------
+function factRows(c){
+  const rows=[];const d=DIET[c.diet];
+  rows.push({k:"diet",ic:d.i,txt:d.l,t:S.diet(c)});
+  if(c.hab)rows.push({k:"hab",ic:c.hab.map(h=>HAB[h].i).join(""),txt:c.hab.map(h=>HAB[h].l).join(" · "),t:S.hab(c)});
+  rows.push({k:"size",ic:SIZE[c.size].i,txt:SIZE[c.size].l[0].toUpperCase()+SIZE[c.size].l.slice(1)+" kadar",t:S.size(c)});
+  if(c.act)rows.push({k:"act",ic:ACT[c.act].i,txt:ACT[c.act].l,t:S.act(c)});
+  const wt=weight(c);if(wt)rows.push({k:"kg",ic:"⚖️",html:wt.html,t:wt.t});
+  if(c.w==="d")rows.push({k:"dino",ic:c.dino?"🦖":"🚫",txt:c.dino?"Dinozor":"Dinozor değil",t:c.dino?`${sayName(c)} bir dinozordu.`:`Dikkat! ${sayName(c)} dinozor değil.`});
+  rows.push({k:"fact",ic:"⭐",txt:c.fact,t:c.fact});
+  return rows;
+}
+function learnCard(c,{dots="",onNext,onBack}){
+  document.body.classList.toggle("dino",c.w==="d");
+  const rows=factRows(c);
+  view(`<div class="screen">
+    <div class="learn">
+      <div class="photo">${pic(img(c))}${c.w==="d"&&!c.dino?`<div class="badge">🚫🦖</div>`:""}</div>
+      <div class="info"><button class="name" data-a="row" data-v="name">${esc(c.name)}</button>
+        ${rows.map((r,k)=>`<button class="fact" data-a="row" data-v="${k}"><span class="ic">${r.ic}</span><span>${r.html||esc(r.txt)}</span></button>`).join("")}</div>
+    </div>
+    <div class="nav">${onBack?`<button class="btn icon" data-a="back" aria-label="Geri">⬅️</button>`:homeBtn}
+      <div class="dots">${dots}</div>${sayBtn}<button class="btn next" data-a="next" aria-label="İleri">➡️</button></div></div>`,
+  {home:confirmHome,back:onBack,next:onNext,again:narrate,row(v){
+    if(v==="name")return say([{t:`${sayName(c)}`,...hl(app.querySelector(".name"))}]);
+    const el=app.querySelectorAll(".fact")[+v];say([{t:rows[+v].t,...hl(el)}])}});
+  function hl(el){return {on:()=>el.classList.add("on"),off:()=>el.classList.remove("on")}}
+  function narrate(){const nb=app.querySelector(".next");nb&&nb.classList.remove("ready");const facts=app.querySelectorAll(".fact");
+    say([{t:`Bu bir ${sayName(c)}.`,...hl(app.querySelector(".name"))},...rows.map((r,k)=>({t:r.t,...hl(facts[k])}))],()=>{nb&&nb.classList.add("ready")})}
+  setTimeout(narrate,350);
+}
+
+// ---------- round ----------
+let R=null;
+function round(w){
+  const P=prof(),L=WORLDS[w].list,seen=P.seen[w];
+  const unseen=learnOrder(w).filter(c=>!seen.includes(c.id));
+  const teach=unseen.slice(0,3);
+  const review=shuffle(L.filter(c=>seen.includes(c.id))).slice(0,teach.length?2:7);
+  const qs=[];
+  teach.forEach(c=>{qs.push({c,type:factType(c,true)});qs.push({c,type:rnd(["name","zoom",...(c.w==="d"&&shadowOk(c)?["shadow"]:[])])})});
+  review.forEach(c=>qs.push({c,type:rnd(["name","zoom","odd",factType(c),factType(c)])}));
+  // spread: avoid same creature twice in a row
+  let order=shuffle(qs);for(let k=1;k<order.length;k++){if(order[k].c===order[k-1].c){const j=order.findIndex((q,m)=>m>k&&q.c!==order[k].c&&(!order[m+1]||order[m+1].c!==q.c));if(j>0)[order[k],order[j]]=[order[j],order[k]]}}
+  const P0=prof();R={w,teach,qs:order.filter(Boolean),i:0,score:0,res:[],n:P0.level>=2?4:3,streak:0,easyNext:false};
+  // this round's pictures now; the next round's in the background
+  preload([...new Set(R.qs.map(q=>img(q.c)))]);
+  setTimeout(()=>preload(unseen.slice(3,6).map(c=>img(c))),4000);
+  if(teach.length)teachStep(0);else quizStep();
+}
+// each player meets the creatures in one fixed shuffled order (real dinosaurs before the "not a dinosaur" ones)
+function learnOrder(w){const P=prof();P.order=P.order||{};const L=WORLDS[w].list;
+  let o=(P.order[w]||[]).filter(id=>BYID[id]);const missing=L.filter(c=>!o.includes(c.id)).map(c=>c.id);
+  if(!o.length){let sh=shuffle(L);if(w==="d")sh=sh.filter(c=>c.dino).concat(sh.filter(c=>!c.dino));o=sh.map(c=>c.id)}else o=o.concat(shuffle(missing));
+  P.order[w]=o;save();return o.map(id=>BYID[id])}
+function factType(c,first){
+  const t=c.w==="a"?["diet","diet","hab","size",...(c.act?["act"]:[])]:["diet","diet","size",...(c.dino?[]:["dino","dino"]),...(window.SKEL||[]).includes(c.id)?["skel"]:[]];
+  if(c.w==="d"&&Math.random()<.2)t.push("dino");
+  return rnd(t);
+}
+function teachStep(k){
+  const c=R.teach[k];
+  const dots=R.teach.map((_,m)=>`<span class="pip ${m===k?"now":m<k?"good":""}"></span>`).join("");
+  learnCard(c,{dots,onNext(){const P=prof();if(!P.seen[R.w].includes(c.id))P.seen[R.w].push(c.id);save();sfx("ok");
+    if(k+1<R.teach.length)teachStep(k+1);else{say(["Şimdi sorular! Hazır mısın?"],()=>quizStep());setTimeout(()=>{},0)}}});
+}
+function others(c,n,filter){return shuffle(WORLDS[c.w].list.filter(o=>o.id!==c.id&&(!filter||filter(o)))).slice(0,n)}
+// wrong answers that look like the right one: same family first, then same habitat / food / size
+function similar(c,n,filter){
+  const sc=o=>(o.grp===c.grp?6:0)+((o.hab||[]).some(h=>(c.hab||[]).includes(h))?1:0)+(o.diet===c.diet?1:0)+(Math.abs(o.size-c.size)<=1?1:0)+(o.dino===c.dino?1:0)+Math.random()*1.5;
+  return WORLDS[c.w].list.filter(o=>o.id!==c.id&&(!filter||filter(o))).map(o=>[sc(o),o]).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1]);
+}
+// dinosaur drawings on a plain background can be turned into a black shadow
+const NO_SHADOW=["quetzalcoatlus","elasmosaurus"];
+const shadowOk=c=>c.w==="d"&&!NO_SHADOW.includes(c.id);
+// "which one is different?": three share something, one does not; the creature asked about is always among the four
+const ODD_RULES=[
+  {w:"a",prompt:"Hangisi et yemez?",mem:c=>c.diet==="et",odd:c=>c.diet==="ot",ok:N=>`${N} bitki yer.`},
+  {w:"a",prompt:"Hangisi suda yaşamaz?",mem:c=>(c.hab||[]).some(h=>h==="deniz"||h==="su"),odd:c=>!(c.hab||[]).some(h=>h==="deniz"||h==="su")&&!/yüz/i.test(c.fact),ok:N=>`${N} karada yaşar.`},
+  {w:"a",prompt:"Hangisi kedi ailesinden değil?",mem:c=>c.grp==="kedi",odd:c=>c.grp!=="kedi"&&c.diet==="et"&&c.size>=3&&c.size<=5,ok:N=>`${N} kedi ailesinden değil.`},
+  {w:"d",prompt:"Hangisi dinozor değil?",mem:c=>c.dino,odd:c=>!c.dino,ok:N=>`${N} dinozor değil.`},
+  {w:"d",prompt:"Hangisi et yemezdi?",mem:c=>c.diet==="et",odd:c=>c.diet==="ot",ok:N=>`${N} bitki yerdi.`},
+];
+function oddQ(c,photoOpts){
+  const P=prof(),L=WORLDS[c.w].list,known=o=>P.seen[c.w].includes(o.id)||((P.got||{})[c.w]||[]).includes(o.id);
+  const pickN=(f,n,not)=>{const a=shuffle(L.filter(o=>f(o)&&o!==not));return a.filter(known).concat(a.filter(o=>!known(o))).slice(0,n)};
+  for(const r of shuffle(ODD_RULES.filter(r=>r.w===c.w))){
+    let mem,odd;
+    if(r.odd(c)){odd=c;mem=pickN(r.mem,3)}else if(r.mem(c)){odd=pickN(r.odd,1)[0];mem=[c,...pickN(r.mem,2,c)]}else continue;
+    if(!odd||mem.length<3)continue;
+    return {c,type:"odd",prompt:r.prompt,opts:photoOpts([odd,...mem]),ans:odd.id,ok:r.ok(sayName(odd))};
+  }
+  return null;
+}
+function makeQ(c,type,nOpt){
+  const P=prof(),n=nOpt||(P.level>=2?4:3),N=sayName(c);
+  const photoOpts=list=>shuffle(list).map(o=>({key:o.id,img:img(o)}));
+  switch(type){
+    case "name":return {c,type,prompt:`Hangisi ${N}?`,again:`${N} hangisi?`,opts:photoOpts([c,...similar(c,n-1)]),ans:c.id,ok:`Bu ${N}.`};
+    case "zoom":return {c,type,prompt:`Yakından bak! Bu kim?`,cue:{img:img(c),zoom:true},opts:photoOpts([c,...similar(c,n-1)]),ans:c.id,ok:`Bu ${N}.`};
+    case "skel":return {c,type,prompt:`Bu iskelet kimin?`,cue:{img:img(c,true)},opts:photoOpts([c,...similar(c,n-1,o=>o.dino)]),ans:c.id,ok:`Bu ${N} iskeleti.`};
+    case "diet":{let keys=c.w==="d"?["et","ot"]:shuffle([c.diet,...shuffle(Object.keys(DIET).filter(k=>k!==c.diet)).slice(0,n-1)]);
+      if(c.w==="d")keys=["et","ot"];
+      return {c,type,prompt:`${N} ne ${c.w==="d"?"yerdi":"yer"}?`,cue:{img:img(c)},opts:keys.map(k=>({key:k,ic:DIET[k].i,lab:DIET[k].l})),ans:c.diet,ok:S.diet(c),read:keys.map(k=>qm(DIET[k].l))}}
+    case "hab":{const wrong=shuffle(Object.keys(HAB).filter(h=>!c.hab.includes(h))).slice(0,n-1);const keys=shuffle([rnd(c.hab),...wrong]);
+      return {c,type,prompt:`${N} nerede yaşar?`,cue:{img:img(c)},opts:keys.map(k=>({key:k,ic:HAB[k].i,lab:HAB[k].l})),ans:keys.find(k=>c.hab.includes(k)),ok:S.hab(c),read:keys.map(k=>qm(HAB[k].l))}}
+    case "act":return {c,type,prompt:`${N} ne zaman uyanık? Gece mi, gündüz mü?`,cue:{img:img(c)},opts:["gunduz","gece"].map(k=>({key:k,ic:ACT[k].i,lab:ACT[k].l})),ans:c.act,ok:S.act(c)};
+    case "dino":return {c,type,prompt:`${N} bir dinozor mu?`,cue:{img:img(c)},opts:[{key:"y",ic:"👍",lab:"Evet"},{key:"n",ic:"👎",lab:"Hayır"}],ans:c.dino?"y":"n",ok:c.dino?`${N} bir dinozor.`:`${N} dinozor değil. ${c.fact.replace(/ ?Dinozor değildir!/,"")}`};
+    case "odd":return oddQ(c,photoOpts)||makeQ(c,"name",n);
+    case "shadow":return {c,type,prompt:"Bu gölge kimin?",cue:{img:img(c),shadow:true},opts:photoOpts([c,...similar(c,n-1)]),ans:c.id,ok:`Bu ${N}.`};
+    case "size":{const o=others(c,1,x=>Math.abs(x.size-c.size)>=2)[0];if(!o)return makeQ(c,"diet");const big=o.size>c.size?o:c;
+      return {c,type,prompt:`Hangisi daha büyük?`,opts:photoOpts([c,o]),ans:big.id,ok:`${sayName(big)} daha büyük.`}}
+  }
+}
+function quizStep(){
+  if(R.i>=R.qs.length)return finish();
+  const spec=R.qs[R.i],nNow=R.easyNext?Math.max(2,R.n-1):R.n;R.easyNext=false;
+  const q=spec.opts?spec:(R.qs[R.i]=makeQ(spec.c,spec.type,nNow));document.body.classList.toggle("dino",R.w==="d");
+  const pips=R.qs.map((_,m)=>`<span class="pip ${m===R.i?"now":R.res[m]===1?"good":R.res[m]===0?"meh":""}"></span>`).join("");
+  const cue=q.cue?`<div class="cue"><div class="frame">${q.cue.shadow?`<canvas class="shadow"></canvas>`:q.cue.zoom?`<img class="zoom" src="${q.cue.img}" alt="" style="transform:scale(3.4);transform-origin:${30+Math.random()*40}% ${30+Math.random()*40}%">`:pic(q.cue.img)}${q.cue.zoom||q.cue.shadow?"":`<span class="q">?</span>`}</div></div>`:"";
+  const opt=o=>o.img?`<button class="btn opt" data-a="pick" data-v="${o.key}">${pic(o.img)}<span class="cap"></span></button>`
+                    :`<button class="btn opt ic" data-a="pick" data-v="${o.key}">${o.ic}<span>${esc(o.lab)}</span></button>`;
+  let tries=0,done=false;
+  view(`<div class="screen"><div class="bar">${homeBtn}<div class="grow">${pips}</div>${sayBtn}</div>
+    <div class="quiz ${q.cue?"":"big"}">${cue}<div class="opts ${q.opts[0].img?"ph":""}">${q.opts.map(opt).join("")}</div></div></div>`,
+  {home:confirmHome,again:ask,pick(v,el){
+    if(done)return;
+    if(v===q.ans){done=true;el.classList.add("right");sfx("ok");burst(el);
+      const fr=app.querySelector(".cue img.zoom");if(fr)fr.style.transform="scale(1)";
+      const sh=app.querySelector(".cue canvas.shadow");if(sh&&sh.dataset.src){const im2=new Image();im2.onload=()=>{const g=sh.getContext("2d");g.clearRect(0,0,sh.width,sh.height);g.drawImage(im2,0,0,sh.width,sh.height)};im2.src=sh.dataset.src}
+      if(tries===0){R.streak++;if(R.streak>=3&&R.n<4){R.n=4}}else R.streak=0;
+      if(tries>=2)R.easyNext=true;
+      if(tries===0){R.score++;const P=prof();P.stars[q.c.id]=(P.stars[q.c.id]||0)+1;save()}
+      R.res[R.i]=tries===0?1:0;
+      say([rnd(PRAISE),q.ok],()=>{R.i++;quizStep()});
+    }else{tries++;sfx("no");el.classList.add("wrong");R.streak=0;
+      if(tries===2){const rest=[...app.querySelectorAll(".opt:not(.wrong)")].filter(b=>b.dataset.v!==q.ans);rest.slice(1).forEach(b=>b.classList.add("wrong","gone"));
+        app.querySelector(`.opt[data-v="${q.ans}"]`)?.classList.add("near");setTimeout(()=>{if(!done)say(["Biraz yardım edeyim. İki tane kaldı!"])},1600)}
+      const st=document.createElement("span");st.className="sticker";st.textContent=rnd(STICKERS);el.appendChild(st);
+      const who=BYID[v];
+      if(who){const cap=el.querySelector(".cap");if(cap)cap.textContent=who.name;
+        say([`${rnd(OOPS_PHOTO)} Bu ${sayName(who)}.`,q.again||"Bir daha bak!"])}
+      else say([rnd(OOPS)]);
+    }
+  }});
+  const shc=app.querySelector(".cue canvas.shadow");
+  if(shc){const im=new Image();im.onload=()=>{const W=shc.width=im.naturalWidth,H=shc.height=im.naturalHeight,g=shc.getContext("2d");g.drawImage(im,0,0);
+      const d=g.getImageData(0,0,W,H),p=d.data;for(let i=0;i<p.length;i+=4){const lum=(p[i]+p[i+1]+p[i+2])/3;if(lum>235){p[i+3]=0}else{p[i]=p[i+1]=p[i+2]=20;p[i+3]=255}}
+      g.putImageData(d,0,0);shc.dataset.src=q.cue.img};im.src=q.cue.img}
+  function ask(){const els=[...app.querySelectorAll(".opt")];const parts=[q.prompt];
+    if(q.read)q.read.forEach((t,k)=>parts.push({t,on:()=>els[k].classList.add("lit"),off:()=>els[k].classList.remove("lit")}));
+    say(parts)}
+  setTimeout(ask,300);
+}
+function finish(){
+  const n=R.qs.length,s=R.score,ratio=n?s/n:0,P=prof();
+  if(ratio>=.8){P.streak++;if(P.streak>=2&&P.level<2){P.level=2}}else P.streak=0;save();
+  const starN=ratio>=.85?3:ratio>=.5?2:1;
+  view(`<div class="screen result">
+    <div class="winrow">${kidImg(who,"cheer")}<div class="stars">${[0,1,2].map(k=>`<span class="${k<starN?"":"off"}">⭐</span>`).join("")}</div></div>
+    ${R.teach.length?`<div class="newcards">${R.teach.map((c,k)=>`<img src="${img(c)}" alt="${esc(c.name)}" style="animation-delay:${.3+k*.25}s">`).join("")}</div>`:""}
+    <div class="row"><button class="btn" data-a="more" aria-label="Devam">▶️</button><button class="btn" data-a="album" aria-label="Albüm">📖</button><button class="btn" data-a="home" aria-label="Ana ekran">🏠</button></div></div>`,
+  {more:()=>round(R.w),album:()=>album(R.w),home:()=>quizHome()});
+  sfx("win");burst(app.querySelector(".stars"));
+  say([rnd(["Harikasın!","Süpersin!","Çok iyi!"]),...(R.teach.length?["Yeni kartlar albümüne eklendi!"]:[]),"Devam mı?"]);
+}
+function confirmHome(){quizHome()}
+
+// ---------- album ----------
+function album(w){
+  document.body.classList.toggle("dino",w==="d");
+  const P=prof();holeStats();
+  const tabs=`<div class="tabs">${[["a","🐾"],["d","🦖"],["t","🧸"]].map(([k,i])=>`<button class="btn tab ${w===k?"sel":""}" data-a="tab" data-v="${k}">${i}</button>`).join("")}</div>`;
+  if(w==="t"){ // collection: everything swallowed in the hole game
+    const got=P.got.t;
+    const tiles=HOLE_ITEMS.map(k=>got.includes(hkey(k))?`<button class="btn tile toy" data-a="toy" data-v="${hkey(k)}"><span class="te">${holeIcon(k)}</span><b>${esc(k.tr)}</b></button>`:`<div class="tile locked" aria-hidden="true">?</div>`).join("");
+    view(`<div class="screen"><div class="bar">${homeBtn}<div class="grow" style="justify-content:flex-start">${tabs}</div><span class="count">${got.length} / ${HOLE_ITEMS.length}</span></div><div class="grid">${tiles}</div></div>`,
+    {home:()=>go(""),tab:v=>album(v),toy(e,el){const k=HOLE_ITEMS.find(x=>hkey(x)===e);el.classList.add("pulse");setTimeout(()=>el.classList.remove("pulse"),500);say([(k.say||k.tr)+"!",{t:k.en+"!",lang:"en-US"}])}});
+    if(!got.length)say(["Büyüyen delikte yuttuğun her şey burada birikecek!"]);
+    return}
+  const L=WORLDS[w].list,has=id=>P.seen[w].includes(id)||P.got[w].includes(id),n=L.filter(c=>has(c.id)).length;
+  const tiles=L.map(c=>has(c.id)
+    ?`<button class="btn tile" data-a="open" data-v="${c.id}"><div class="tp">${pic(img(c),'loading="lazy"')}</div><b>${esc(c.name)}</b>${P.stars[c.id]?`<span class="st">${"⭐".repeat(Math.min(3,P.stars[c.id]))}</span>`:""}</button>`
+    :`<div class="tile locked" aria-hidden="true">?</div>`).join("");
+  view(`<div class="screen"><div class="bar">${homeBtn}<div class="grow" style="justify-content:flex-start">${tabs}</div>
+      <span class="count">${n} / ${L.length}</span></div>
+    <div class="grid">${tiles}</div></div>`,
+  {home:()=>go(""),tab:v=>album(v),open(id){const c=BYID[id];learnCard(c,{onBack:()=>album(w),onNext:()=>{const list=L.filter(x=>has(x.id));const k=list.indexOf(c);handlers.open(list[(k+1)%list.length].id)}})}});
+  if(!n)say(["Albümün henüz boş. Oynadıkça kartlar burada birikecek!"]);
+}
+
+// ---------- parent corner ----------
+function parent(){
+  const sheet=document.createElement("div");sheet.className="sheet";
+  const cr=window.CREDITS||{};
+  sheet.innerHTML=`<div class="box"><h2>Ebeveyn köşesi</h2>
+    <p>Ses: iPad'in kendi Türkçe sesi kullanılır. Daha doğal bir ses için iPad'de Ayarlar → Erişilebilirlik → Seslendirilen İçerik → Sesler → Türkçe bölümünden geliştirilmiş (Enhanced) bir ses indirebilirsiniz.</p>
+    <p>Şu anki ses: <b>${TTS.voice?esc(TTS.voice.name):"Türkçe ses bulunamadı"}</b></p>
+    <p><button class="plain" id="test">Sesi dene</button> <button class="plain danger" id="reset">İlerlemeyi sıfırla</button> <button class="plain" id="close">Kapat</button></p>
+    <p>Fotoğraflar Wikimedia Commons'tan alınmıştır (her biri kendi serbest lisansıyla):</p>
+    <ul>${Object.entries(cr).map(([id,f])=>`<li>${esc((BYID[id.replace("_sk","")]||{name:id}).name+(id.endsWith("_sk")?" (iskelet)":""))}: <a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(f)}" target="_blank" rel="noopener">${esc(f)}</a></li>`).join("")}</ul></div>`;
+  document.body.appendChild(sheet);
+  let armed=false;
+  sheet.addEventListener("click",e=>{
+    if(e.target===sheet||e.target.id==="close")sheet.remove();
+    if(e.target.id==="test")say([TEST_LINE]);
+    if(e.target.id==="reset"){if(!armed){armed=true;e.target.textContent="Emin misiniz? Tekrar dokunun";return}profiles={};save();e.target.textContent="Sıfırlandı";}
+  });
+}
+// every line the game can say, for generating recorded clips
+function allLines(){
+  const L=new Set(["Biraz yardım edeyim. İki tane kaldı!","Bu gölge kimin?",...ODD_RULES.map(r=>r.prompt),"Merhaba kâşif! Hayvanlar mı, dinozorlar mı?","Ne oynamak istersin? Hayvanlar mı, dinozorlar mı?","Şimdi sorular! Hazır mısın?",
+    "Albümün henüz boş. Oynadıkça kartlar burada birikecek!","Yakından bak! Bu kim?","Bu iskelet kimin?","Hangisi daha büyük?","Bir daha bak!",
+    "Harikasın!","Süpersin!","Çok iyi!","Yeni kartlar albümüne eklendi!","Devam mı?",TEST_LINE,...PRAISE,...OOPS,...OOPS_PHOTO,
+    ...Object.values(DIET).map(d=>qm(d.l)),...Object.values(HAB).map(d=>qm(d.l))]);
+  Object.values(BYID).forEach(c=>{const N=sayName(c),d=c.w==="d";
+    [`Bu bir ${N}.`,N,`Bu ${N}.`,`Hangisi ${N}?`,`${N} hangisi?`,`${N} ne ${d?"yerdi":"yer"}?`,`${N} daha büyük.`,...factRows(c).map(r=>r.t),...OOPS_PHOTO.map(o=>`${o} Bu ${N}.`)].forEach(t=>L.add(t));
+    L.add(S.diet(c));[`${N} bitki yer.`,`${N} karada yaşar.`,`${N} kedi ailesinden değil.`,`${N} dinozor değil.`,`${N} bitki yerdi.`].forEach(t=>L.add(t));
+    if(d){L.add(`${N} bir dinozor mu?`);L.add(`Bu ${N} iskeleti.`);L.add(c.dino?`${N} bir dinozor.`:`${N} dinozor değil. ${c.fact.replace(/ ?Dinozor değildir!/,"")}`)}
+    else{L.add(`${N} nerede yaşar?`);L.add(S.hab(c));if(c.act){L.add(`${N} ne zaman uyanık? Gece mi, gündüz mü?`);L.add(S.act(c))}}
+  });
+  if(typeof RUN_MAPS!=="undefined"){
+    ["Macera yolu!","Kask korudu!","Hoppala!","Aman!","Çekici geldi!","Bayraktan devam!","Baştan başlıyoruz!","Sana bir kask verdim!","Bayrak!","Zıpla!","Eğil!","Bu bölüm kilitli. Önce önceki bölümü bitir!","Zıplamak için yukarı, eğilmek için aşağı düğmesine bas!","Ups!","Bitti! Harikasın!","Kalpler bitti!","Bir daha deneyelim mi?","Hangi oyunu oynamak istersin? Bilgi yarışması mı, büyüyen delik mi, macera yolu mu?",
+     ...RUN_MAPS.flatMap(m=>[m.name+" haritası açıldı!",...m.pick.map(p=>cap(p.tr)+"!")]),...RUN_LEVELS.flatMap(L=>[`${L.map.name}! ${cap(NUM_TR(L.n))}. bölüm!`,`${L.map.name}, ${NUM_TR(L.n)}. bölüm seni bekliyor!`])].forEach(t=>L.add(t));
+  }
+  if(typeof HOLE_MAPS!=="undefined"){
+    Object.values(KIDS).forEach(k=>{L.add(`Merhaba ${k.name}!`);L.add(`${k.name}!`)});
+    Object.values(KIDS).forEach(k=>[`Vay! ${acc(k.name)} da yuttun!`,`Artık ${acc(k.name)} yutabilirsin! En büyük hedef o!`].forEach(t=>L.add(t)));
+    ["Ti Reks'i yuttun! Şimdi roketi bul!","Taç kazandın! Şimdi roketi bul!","Süper yıldız da kazandın!","Taç da kazandın!","Büyüyen delik!","Hangi oyunu oynamak istersin?",
+     ...HOLE_MAPS.flatMap((m,i)=>[m.name+" haritası açıldı!",m.name+" seni bekliyor!",...(i?["Bu harita kilitli. Önce "+HOLE_MAPS[i-1].name+" haritasında roketi yut!"]:[])])].forEach(t=>L.add(t));
+    ["Hangi oyunu oynamak istersin? Bilgi yarışması mı, büyüyen delik mi?","Bilgi yarışması! Hayvanlar mı, dinozorlar mı?","Hayvanlar mı, dinozorlar mı?"].forEach(t=>L.add(t));
+    ["Süresiz mi oynamak istersin, süreli mi?","Hangi haritada oynamak istersin?","İki dakikan var! Roketi bulup yutabilir misin?","Deliği parmağınla gezdir. Küçük şeyleri yut ve büyü!",
+     "Görev tamam! Rozet kazandın!","Bu çok büyük! Halka kırmızı yanıyor. Önce küçük şeyleri yutup büyü!","On saniye kaldı!","Yeni kartlar defterine eklendi!",
+     "Süper yıldız!","Ti Reks'i de yuttun! Harikasın!","Roketi yuttun! Bölüm tamam!","Bir dahaki sefere roketi yutmadan büyümeye devam et, Ti Reks'i yakalayabilirsin!",
+     "Süre bitti! Roketi yutamadık.","Bir daha deneyelim mi?","Büyüyen delikte yuttuğun her şey burada birikecek!","Merhaba kâşif! Ne oynamak istersin?",
+     "Ne oynamak istersin? Hayvanlar mı, dinozorlar mı, yoksa büyüyen delik mi?",...COUNT_WORDS,
+     ...HOLE_MAPS.flatMap(m=>[m.name+"!",m.name+"?",...m.missions.map(x=>x.say),...m.tiers.filter(t=>t.say).map(t=>t.say)]),
+     ...HOLE_ITEMS.map(k=>(k.say||k.tr)+"!")].forEach(t=>L.add(t));
+  }
+  return [...L];
+}
+// ================= BÜYÜYEN DELİK =================
+// A hole follows the finger, swallows anything smaller than itself and grows.
+// Every map ends the same way: the rocket (finishes the level) and, bigger than it, the T-Rex (super star).
+// r = radius in world units, n = how many on the map, c = tags used by missions, card = album card it unlocks.
+const ROCKET={e:"🚀",r:180,n:1,tr:"Roket",en:"Rocket",c:["tasit"],rocket:true};
+const TREX=(tr,say)=>({e:"🦖",r:207,n:1,tr,say,en:"T-Rex",c:["dino"],card:["d","trex"],trex:true});
+const MARBLE=(id,col,tr,en,tag)=>({id,draw:"marble",col,r:12,n:9,tr,en,c:["misket",tag]});
+const HOLE_MAPS=[
+ {id:"park",icon:"🐾",name:"Hayvan parkı",ground:{type:"check",a:"#8cc96b",b:"#97d175",edge:"#6a4a2b",out:"#5d9b4a"},
+  items:[
+   {e:"🍓",r:13,n:10,tr:"Çilek",en:"Strawberry",c:["meyve","kirmizi"]},{e:"🍎",r:15,n:10,tr:"Elma",en:"Apple",c:["meyve","kirmizi"]},
+   {e:"🍌",r:15,n:8,tr:"Muz",en:"Banana",c:["meyve"]},{e:"🍊",r:15,n:8,tr:"Portakal",en:"Orange",c:["meyve"]},
+   {e:"⚽",r:14,n:10,tr:"Top",en:"Ball",c:["oyuncak"]},{e:"🧱",r:14,n:10,tr:"Lego",en:"Brick",c:["oyuncak","kirmizi"]},
+   {e:"🥚",r:14,n:10,tr:"Dinozor yumurtası",en:"Egg",c:["yumurta"]},{e:"🦴",r:16,n:10,tr:"Fosil",en:"Fossil",c:["fosil"]},
+   {e:"🐁",r:13,n:6,tr:"Fare",en:"Mouse",c:["hayvan"]},{e:"🐇",r:16,n:6,tr:"Tavşan",en:"Rabbit",c:["hayvan"]},
+   {e:"🐿️",r:15,n:6,tr:"Sincap",en:"Squirrel",c:["hayvan"]},{e:"🦔",r:15,n:5,tr:"Kirpi",en:"Hedgehog",c:["hayvan"]},
+   {e:"🍉",r:26,n:6,tr:"Karpuz",en:"Watermelon",c:["meyve"]},{e:"🚲",r:30,n:7,tr:"Bisiklet",en:"Bike",c:["tasit"]},
+   {e:"🐢",r:24,n:5,tr:"Kaplumbağa",en:"Turtle",c:["hayvan"]},{e:"🐧",r:28,n:4,tr:"Penguen",en:"Penguin",c:["hayvan"],card:["a","penguen"]},
+   {e:"🦩",r:30,n:4,tr:"Flamingo",en:"Flamingo",c:["hayvan"],card:["a","flamingo"]},{e:"🦥",r:28,n:3,tr:"Tembel hayvan",en:"Sloth",c:["hayvan"],card:["a","tembel"]},
+   {e:"🚗",r:46,n:4,tr:"Araba",en:"Car",c:["tasit","kirmizi"]},{e:"🚓",r:46,n:5,tr:"Polis arabası",en:"Police car",c:["tasit","polis"]},
+   {e:"🌳",r:50,n:7,tr:"Ağaç",en:"Tree",c:[]},{e:"🐆",r:44,n:4,tr:"Leopar",en:"Leopard",c:["hayvan","kedi"],card:["a","leopar"]},
+   {e:"🐊",r:50,n:3,tr:"Timsah",en:"Crocodile",c:["hayvan"],card:["a","timsah"]},{e:"🦘",r:46,n:3,tr:"Kanguru",en:"Kangaroo",c:["hayvan"],card:["a","kanguru"]},
+   {e:"🦍",r:48,n:3,tr:"Goril",en:"Gorilla",c:["hayvan"],card:["a","goril"]},{e:"🦧",r:44,n:3,tr:"Orangutan",en:"Orangutan",c:["hayvan"],card:["a","orangutan"]},
+   {e:"🚌",r:76,n:2,tr:"Otobüs",en:"Bus",c:["tasit"]},{e:"🐅",r:64,n:3,tr:"Kaplan",en:"Tiger",c:["hayvan","kedi"],card:["a","kaplan"]},
+   {e:"🦓",r:66,n:3,tr:"Zebra",en:"Zebra",c:["hayvan"],card:["a","zebra"]},{e:"🐪",r:72,n:2,tr:"Deve",en:"Camel",c:["hayvan"],card:["a","deve"]},
+   {e:"🦛",r:78,n:2,tr:"Su aygırı",en:"Hippo",c:["hayvan"],card:["a","suaygiri"]},{e:"🦏",r:76,n:2,tr:"Gergedan",en:"Rhino",c:["hayvan"],card:["a","gergedan"]},
+   {e:"🏠",r:95,n:3,tr:"Ev",en:"House",c:[]},{e:"🦒",r:100,n:2,tr:"Zürafa",en:"Giraffe",c:["hayvan"],card:["a","zurafa"]},
+   {e:"🐘",r:105,n:3,tr:"Fil",en:"Elephant",c:["hayvan"],card:["a","fil"]},{e:"🦣",r:110,n:2,tr:"Mamut",en:"Mammoth",c:["hayvan"]},
+   {e:"🏰",r:135,n:2,tr:"Kale",en:"Castle",c:[]},ROCKET,TREX("T-Rex","Ti Reks")],
+  tiers:[{e:"🍓",r:16},{e:"🐧",r:30,say:"Artık penguenleri ve bisikletleri yutabilirsin!"},{e:"🐆",r:50,say:"Artık leoparları ve arabaları yutabilirsin!"},
+    {e:"🐅",r:78,say:"Artık kaplanları ve otobüsleri yutabilirsin!"},{e:"🐘",r:110,say:"Artık filleri ve zürafaları yutabilirsin!"}],
+  missions:[{tag:"kedi",n:2,icon:"🐅",say:"Görev: iki büyük kedi yut! Leopar ya da kaplan!"},{tag:"polis",n:3,icon:"🚓",say:"Görev: üç polis arabası yut!"},
+    {tag:"yumurta",n:4,icon:"🥚",say:"Görev: dört dinozor yumurtası bul!"},{tag:"fosil",n:4,icon:"🦴",say:"Görev: dört fosil bul!"},{tag:"hayvan",n:6,icon:"🐾",say:"Görev: altı hayvan yut!"}]},
+
+ {id:"seker",icon:"🍭",name:"Şeker diyarı",ground:{type:"check",a:"#f9cfe0",b:"#fcdde9",edge:"#d0679a",out:"#e8a3c3"},
+  items:[
+   {e:"🍬",r:13,n:14,tr:"Şeker",en:"Candy",c:["seker"]},{e:"🍭",r:15,n:12,tr:"Lolipop",en:"Lollipop",c:["seker","lolipop"]},
+   {e:"🍫",r:15,n:12,tr:"Çikolata",en:"Chocolate",c:["seker"]},{e:"🍪",r:14,n:12,tr:"Kurabiye",en:"Cookie",c:["seker"]},
+   {e:"🧁",r:16,n:10,tr:"Kek",en:"Cupcake",c:["seker"]},{e:"🍩",r:16,n:10,tr:"Donut",en:"Donut",c:["seker","donut"]},
+   {e:"🍓",r:13,n:10,tr:"Çilek",en:"Strawberry",c:["meyve","kirmizi"]},{e:"🍒",r:13,n:10,tr:"Kiraz",en:"Cherry",c:["meyve","kirmizi"]},
+   {e:"🍦",r:16,n:10,tr:"Dondurma",en:"Ice cream",c:["seker"]},
+   {e:"🍰",r:26,n:8,tr:"Pasta",en:"Cake",c:["seker"]},{e:"🍨",r:26,n:7,tr:"Dondurma kasesi",en:"Ice cream",c:["seker"]},
+   {e:"🥧",r:28,n:6,tr:"Turta",en:"Pie",c:[]},{e:"🍯",r:26,n:6,tr:"Bal",en:"Honey",c:[]},{e:"🍮",r:25,n:6,tr:"Puding",en:"Pudding",c:["seker"]},
+   {e:"🍿",r:26,n:6,tr:"Patlamış mısır",en:"Popcorn",c:[]},
+   {e:"🎂",r:48,n:5,tr:"Doğum günü pastası",en:"Birthday cake",c:["seker"]},{e:"🎁",r:46,n:6,tr:"Hediye",en:"Gift",c:["hediye","kirmizi"]},
+   {e:"🎈",r:42,n:6,tr:"Balon",en:"Balloon",c:["kirmizi"]},{e:"🍉",r:40,n:5,tr:"Karpuz",en:"Watermelon",c:["meyve"]},{e:"🧸",r:44,n:5,tr:"Oyuncak ayı",en:"Teddy bear",c:[]},
+   {e:"🛝",r:70,n:3,tr:"Kaydırak",en:"Slide",c:[]},{e:"🎠",r:74,n:3,tr:"Atlıkarınca",en:"Carousel",c:[]},{e:"🎪",r:78,n:3,tr:"Sirk çadırı",en:"Circus tent",c:[]},
+   {e:"🏠",r:95,n:3,tr:"Şeker ev",en:"Candy house",c:[]},{e:"🎡",r:105,n:2,tr:"Dönme dolap",en:"Ferris wheel",c:[]},{e:"🎢",r:110,n:2,tr:"Hız treni",en:"Roller coaster",c:[]},
+   {e:"🏰",r:135,n:2,tr:"Şeker kalesi",en:"Candy castle",c:[]},ROCKET,TREX("Çikolata T-Rex","Çikolata Ti Reks")],
+  tiers:[{e:"🍬",r:16},{e:"🍰",r:30,say:"Artık pastaları yutabilirsin!"},{e:"🎂",r:50,say:"Artık doğum günü pastalarını yutabilirsin!"},
+    {e:"🎠",r:78,say:"Artık atlıkarıncaları yutabilirsin!"},{e:"🎡",r:110,say:"Artık dönme dolabı yutabilirsin!"}],
+  missions:[{tag:"lolipop",n:5,icon:"🍭",say:"Görev: beş lolipop yut!"},{tag:"donut",n:4,icon:"🍩",say:"Görev: dört donut yut!"},
+    {tag:"hediye",n:3,icon:"🎁",say:"Görev: üç hediye yut!"},{tag:"kirmizi",n:6,icon:"🔴",say:"Görev: altı kırmızı şey yut!"}]},
+
+ {id:"oda",icon:"🔵",name:"Misket odası",ground:{type:"planks",a:"#d9a873",b:"#e2b583",edge:"#8a5a2b",out:"#a8743f"},
+  items:[
+   MARBLE("misket-k","#e53935","Kırmızı misket","Red marble","kirmizi"),MARBLE("misket-m","#1e63d6","Mavi misket","Blue marble","mavi"),
+   MARBLE("misket-y","#2fa84f","Yeşil misket","Green marble","yesil"),MARBLE("misket-s","#f2c200","Sarı misket","Yellow marble","sari"),
+   {e:"🧱",r:14,n:12,tr:"Lego",en:"Brick",c:["lego","kirmizi"]},{e:"🎲",r:14,n:10,tr:"Zar",en:"Dice",c:[]},
+   {e:"🪀",r:14,n:8,tr:"Yoyo",en:"Yo-yo",c:[]},{e:"🧩",r:14,n:10,tr:"Yapboz",en:"Puzzle",c:[]},{e:"🖍️",r:14,n:10,tr:"Boya kalemi",en:"Crayon",c:[]},
+   {e:"⚽",r:24,n:6,tr:"Top",en:"Ball",c:["top"]},{e:"🏀",r:26,n:6,tr:"Basketbol topu",en:"Basketball",c:["top"]},
+   {e:"🪁",r:28,n:5,tr:"Uçurtma",en:"Kite",c:[]},{e:"🥁",r:26,n:6,tr:"Davul",en:"Drum",c:[]},{e:"🧸",r:26,n:6,tr:"Oyuncak ayı",en:"Teddy bear",c:[]},
+   {e:"🤖",r:44,n:5,tr:"Robot",en:"Robot",c:[]},{e:"🚂",r:46,n:4,tr:"Oyuncak tren",en:"Toy train",c:[]},{e:"🎸",r:46,n:4,tr:"Gitar",en:"Guitar",c:[]},
+   {e:"📚",r:40,n:5,tr:"Kitaplar",en:"Books",c:[]},{e:"🛹",r:42,n:4,tr:"Kaykay",en:"Skateboard",c:[]},
+   {e:"🪑",r:62,n:4,tr:"Sandalye",en:"Chair",c:[]},{e:"📺",r:66,n:3,tr:"Televizyon",en:"TV",c:[]},{e:"🚲",r:64,n:3,tr:"Bisiklet",en:"Bike",c:[]},
+   {e:"🛏️",r:78,n:3,tr:"Yatak",en:"Bed",c:[]},{e:"🛋️",r:78,n:2,tr:"Kanepe",en:"Sofa",c:[]},
+   {e:"🏠",r:95,n:3,tr:"Oyuncak ev",en:"Toy house",c:[]},{e:"⛺",r:100,n:3,tr:"Oyun çadırı",en:"Play tent",c:[]},
+   {e:"🏰",r:135,n:2,tr:"Oyuncak kale",en:"Toy castle",c:[]},ROCKET,TREX("Oyuncak T-Rex","Oyuncak Ti Reks")],
+  tiers:[{e:"🧱",r:16},{e:"⚽",r:30,say:"Artık topları yutabilirsin!"},{e:"🤖",r:50,say:"Artık robotları yutabilirsin!"},
+    {e:"🛏️",r:78,say:"Artık yatakları yutabilirsin!"},{e:"⛺",r:110,say:"Artık oyun çadırlarını yutabilirsin!"}],
+  missions:[{tag:"kirmizi",n:5,icon:"🔴",say:"Görev: beş kırmızı şey yut!"},{tag:"mavi",n:5,icon:"🔵",say:"Görev: beş mavi misket yut!"},
+    {tag:"yesil",n:5,icon:"🟢",say:"Görev: beş yeşil misket yut!"},{tag:"lego",n:4,icon:"🧱",say:"Görev: dört Lego yut!"},{tag:"top",n:3,icon:"⚽",say:"Görev: üç top yut!"}]},
+
+ {id:"sehir",icon:"🚗",name:"Araba şehri",ground:{type:"road",a:"#7d8591",b:"#858e9a",edge:"#3f444b",out:"#5a6068"},
+  items:[
+   {e:"🔩",r:12,n:12,tr:"Cıvata",en:"Bolt",c:[]},{e:"🔧",r:14,n:12,tr:"İngiliz anahtarı",en:"Wrench",c:[]},{e:"🛞",r:15,n:12,tr:"Tekerlek",en:"Wheel",c:["tekerlek"]},
+   {e:"🚦",r:16,n:10,tr:"Trafik lambası",en:"Traffic light",c:[]},{e:"🚧",r:16,n:10,tr:"Bariyer",en:"Barrier",c:[]},{e:"🔑",r:13,n:10,tr:"Anahtar",en:"Key",c:[]},
+   {e:"🏁",r:15,n:10,tr:"Yarış bayrağı",en:"Flag",c:[]},{e:"🛢️",r:16,n:8,tr:"Varil",en:"Barrel",c:[]},
+   {e:"🛴",r:26,n:6,tr:"Scooter",en:"Scooter",c:["tasit"]},{e:"🛹",r:26,n:6,tr:"Kaykay",en:"Skateboard",c:["tasit"]},
+   {e:"🚲",r:30,n:7,tr:"Bisiklet",en:"Bike",c:["tasit"]},{e:"🛵",r:28,n:6,tr:"Motor",en:"Scooter",c:["tasit"]},{e:"🏍️",r:30,n:5,tr:"Motosiklet",en:"Motorcycle",c:["tasit"]},
+   {e:"🚗",r:44,n:6,tr:"Araba",en:"Car",c:["tasit","kirmizi"]},{e:"🚕",r:44,n:5,tr:"Taksi",en:"Taxi",c:["tasit"]},{e:"🚙",r:44,n:5,tr:"Cip",en:"Jeep",c:["tasit"]},
+   {e:"🏎️",r:46,n:5,tr:"Yarış arabası",en:"Race car",c:["tasit","yaris","kirmizi"]},{e:"🚓",r:44,n:5,tr:"Polis arabası",en:"Police car",c:["tasit","polis"]},
+   {e:"🚑",r:46,n:4,tr:"Ambulans",en:"Ambulance",c:["tasit"]},{e:"🛻",r:46,n:4,tr:"Kamyonet",en:"Pickup",c:["tasit"]},
+   {e:"🚐",r:60,n:3,tr:"Minibüs",en:"Van",c:["tasit"]},{e:"🚜",r:62,n:3,tr:"Traktör",en:"Tractor",c:["tasit"]},{e:"🚒",r:72,n:3,tr:"İtfaiye",en:"Fire truck",c:["tasit","kirmizi"]},
+   {e:"🚌",r:76,n:3,tr:"Otobüs",en:"Bus",c:["tasit"]},{e:"🚚",r:74,n:3,tr:"Kamyon",en:"Truck",c:["tasit"]},{e:"🚛",r:80,n:2,tr:"Tır",en:"Lorry",c:["tasit"]},
+   {e:"⛽",r:95,n:2,tr:"Benzin istasyonu",en:"Gas station",c:[]},{e:"🏪",r:100,n:2,tr:"Market",en:"Shop",c:[]},{e:"🚂",r:105,n:2,tr:"Tren",en:"Train",c:["tasit"]},
+   {e:"🏗️",r:110,n:2,tr:"Vinç",en:"Crane",c:[]},{e:"🏟️",r:135,n:2,tr:"Stadyum",en:"Stadium",c:[]},ROCKET,TREX("Dev T-Rex","Dev Ti Reks")],
+  tiers:[{e:"🛞",r:16},{e:"🚲",r:30,say:"Artık bisikletleri yutabilirsin!"},{e:"🏎️",r:50,say:"Artık arabaları yutabilirsin!"},
+    {e:"🚌",r:80,say:"Artık otobüsleri ve tırları yutabilirsin!"},{e:"🚂",r:110,say:"Artık trenleri yutabilirsin!"}],
+  missions:[{tag:"polis",n:3,icon:"🚓",say:"Görev: üç polis arabası yut!"},{tag:"yaris",n:3,icon:"🏎️",say:"Görev: üç yarış arabası yut!"},
+    {tag:"tekerlek",n:4,icon:"🛞",say:"Görev: dört tekerlek yut!"},{tag:"kirmizi",n:5,icon:"🔴",say:"Görev: beş kırmızı şey yut!"}]},
+];
+const SIB_R=226;
+const acc=n=>n==="Aslan"?"Aslan'ı":"Kurt'u"; // Aslan'ı / Kurt'u
+// maps are fuller than before: half again as many of everything
+HOLE_MAPS.forEach(m=>m.items.forEach(k=>{if(!k.rocket&&!k.trex)k.n=Math.ceil(k.n*1.5)}));
+// the last steps are the same everywhere: rocket (finishes the level), T-Rex (super star), the brother (crown)
+HOLE_MAPS.forEach(m=>m.tiers.push({e:"🚀",r:180,say:"Artık roketi yutabilirsin! Roketi yutunca bölüm biter. İstersen önce büyümeye devam et!"},{e:"🦖",r:207,say:"Artık Ti Reks'i yutabilirsin! Süper yıldız için onu bul!"},{sib:true,r:SIB_R}));
+// growth per map: eating everything (except rocket, T-Rex, brother) reaches size 252,
+// so the rocket opens at ~60% of the map, the T-Rex at ~80%, the brother at ~95%
+HOLE_MAPS.forEach(m=>{const sum=m.items.filter(k=>!k.rocket&&!k.trex).reduce((t,k)=>t+k.r*k.r*k.n,0);m.grow=(252*252-28*28)/sum});
+const hkey=k=>k.id||k.e;
+const HOLE_ITEMS=[];{const seen=new Set();HOLE_MAPS.forEach(m=>m.items.forEach(k=>{if(!seen.has(hkey(k))){seen.add(hkey(k));HOLE_ITEMS.push(k)}}))}
+const COUNT_WORDS=["Bir!","İki!","Üç!","Dört!","Beş!","Altı!"];
+const HOLE_W=3000,HOLE_H=2250,HOLE_TIME=120,EAT=.92;
+const holeIcon=k=>k.draw==="marble"?`<span class="marble" style="--c:${k.col}"></span>`:k.kid?`<img class="kidicon" src="${KIDS[k.kid].img}" alt="">`:k.e;
+const tierIcon=t=>t.sib?`<img class="kidicon" src="${KIDS[KIDS[who].other].img}" alt="">`:t.e;
+
+// ----- hole faces: a lion for Aslan, a wolf for Kurt -----
+const HOLE_SKINS={
+  lion:{rim:"#f4ae3a",inner:"#3a2208",glow:"255,205,90",iris:"#c98416",
+    back(g,x,y,R){const n=18;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,cx=x+Math.cos(a)*R*1.14,cy=y+Math.sin(a)*R*1.14;g.fillStyle=i%2?"#d9781a":"#b85d12";g.beginPath();g.arc(cx,cy,R*.27,0,7);g.fill()}
+      for(const a of [-2.25,-.89]){const cx=x+Math.cos(a)*R*1.3,cy=y+Math.sin(a)*R*1.3;g.fillStyle="#f0a63a";g.beginPath();g.arc(cx,cy,R*.26,0,7);g.fill();g.fillStyle="#f8cf96";g.beginPath();g.arc(cx,cy,R*.14,0,7);g.fill()}}},
+  wolf:{rim:"#c9d1d9",inner:"#1b2430",glow:"140,210,255",iris:"#5fb2ff",
+    back(g,x,y,R){const n=24;g.fillStyle="#8b95a1";g.beginPath();for(let i=0;i<=n*2;i++){const a=i/(n*2)*Math.PI*2,rr=R*(i%2?1.32:1.08);const px=x+Math.cos(a)*rr,py=y+Math.sin(a)*rr;i?g.lineTo(px,py):g.moveTo(px,py)}g.fill();
+      for(const a of [-2.2,-.94]){const t=[[a-.3,1.06],[a,1.85],[a+.3,1.06]],ti=[[a-.16,1.14],[a,1.62],[a+.16,1.14]];
+        g.fillStyle="#6b7581";g.beginPath();t.forEach(([b,r],i)=>{const px=x+Math.cos(b)*R*r,py=y+Math.sin(b)*R*r;i?g.lineTo(px,py):g.moveTo(px,py)});g.fill();
+        g.fillStyle="#f2a7b6";g.beginPath();ti.forEach(([b,r],i)=>{const px=x+Math.cos(b)*R*r,py=y+Math.sin(b)*R*r;i?g.lineTo(px,py):g.moveTo(px,py)});g.fill()}}}
+};
+// two big eyes sitting on the top of the rim; they look where the hole is going, blink, squint happily after a gulp, open wide when blocked
+function drawEyes(g,x,y,R,lx,ly,skin,blink,happy,wide){
+  const er=Math.max(7,R*.2)*(wide?1.12:1);
+  for(const a of [-1.92,-1.22]){const ex=x+Math.cos(a)*R*1.02,ey=y+Math.sin(a)*R*1.02;
+    g.lineWidth=er*.16;g.strokeStyle="#2a1a10";
+    if(blink||happy){g.fillStyle=skin.rim;g.beginPath();g.arc(ex,ey,er,0,7);g.fill();g.beginPath();happy?g.arc(ex,ey+er*.3,er*.6,Math.PI*1.15,Math.PI*1.85):(g.moveTo(ex-er*.7,ey),g.lineTo(ex+er*.7,ey));g.stroke();continue}
+    g.fillStyle="#fff";g.beginPath();g.arc(ex,ey,er,0,7);g.fill();g.stroke();
+    const px=ex+lx*er*.38,py=ey+ly*er*.38;g.fillStyle=skin.iris;g.beginPath();g.arc(px,py,er*.55,0,7);g.fill();
+    g.fillStyle="#000";g.beginPath();g.arc(px,py,er*.3,0,7);g.fill();g.fillStyle="#fff";g.beginPath();g.arc(px-er*.15,py-er*.18,er*.12,0,7);g.fill()}
+}
+function holeStats(){const P=prof();P.hole=P.hole||{best:0,badges:0};P.hole.maps=P.hole.maps||{};P.got=P.got||{a:[],d:[],t:[]};return P.hole}
+function holeCard(){const H=holeStats();
+  return `<button class="btn world holew" data-a="go" data-v="h"><div class="holeart"><div class="hl"></div><span style="left:18%;top:20%">🍭</span><span style="left:66%;top:14%">🚗</span><span style="left:72%;top:62%">🦖</span><span style="left:14%;top:64%">🐾</span></div>
+    <div class="label">🕳️</div><div class="count">🏅 ${H.badges}</div></button>`}
+function holeMaps(){
+  const H=holeStats();
+  const open=i=>i===0||(H.maps[HOLE_MAPS[i-1].id]||{}).done;
+  view(`<div class="screen"><div class="bar">${homeBtn}${kidFace(who)}<div class="grow"></div>${sayBtn}</div>
+    <div class="maps">${HOLE_MAPS.map((m,i)=>{const s=H.maps[m.id]||{};return `<button class="btn mapcard map-${m.id} ${open(i)?"":"locked"}" data-a="map" data-v="${i}"><span class="big">${open(i)?m.icon:"🔒"}</span>
+      <span class="mstat">${s.done?"⭐":""}${s.super?"🌟":""}${s.crown?"👑":""}</span></button>`}).join("")}</div></div>`,
+  {home:()=>go(""),again:ask,map(i){i=+i;if(!open(i)){sfx("no");return say(["Bu harita kilitli. Önce "+HOLE_MAPS[i-1].name+" haritasında roketi yut!"])}sfx("ok");holeMenu(HOLE_MAPS[i].id)}});
+  function ask(){const n=HOLE_MAPS.filter((m,i)=>open(i)).pop();say(["Büyüyen delik!",n.name+" seni bekliyor!"])}
+  ask();
+}
+function holeMenu(mapId){
+  const map=HOLE_MAPS.find(m=>m.id===mapId);
+  view(`<div class="screen"><div class="bar"><button class="btn icon" data-a="back" aria-label="Geri">⬅️</button><div class="grow"><span class="mapname">${map.icon}</span></div>${sayBtn}</div>
+    <div class="modes"><button class="btn mode" data-a="play" data-v="free"><span class="big">♾️</span></button>
+      <button class="btn mode" data-a="play" data-v="timed"><span class="big">⏱️</span></button></div></div>`,
+  {back:holeMaps,play:m=>{sfx("ok");holeGame(mapId,m==="timed")},again:ask});
+  function ask(){say([map.name+"!","Süresiz mi oynamak istersin, süreli mi?"])}
+  ask();
+}
+
+function holeGame(mapId,timed){
+  const P=prof(),H=holeStats(),map=HOLE_MAPS.find(m=>m.id===mapId),TIERS=map.tiers;
+  const mission=rnd(map.missions);
+  view(`<div class="hole-screen" style="background:${map.ground.out}"><canvas id="hc"></canvas>
+    <div class="hud-top"><div class="hudl"><button class="btn icon" data-a="home" aria-label="Geri">🏠</button>${kidFace(who)}</div>
+      <div class="mission"><span class="mi">${mission.icon}</span><span class="dots">${"<i></i>".repeat(mission.n)}</span></div>
+      ${timed?`<div class="timer"><span>${HOLE_TIME}</span></div>`:`<div class="timer free">♾️</div>`}</div>
+    <div class="sizebar"><div class="track"><div class="fill"></div></div>${TIERS.map(t=>`<span class="tier">${tierIcon(t)}</span>`).join("")}</div></div>`,
+  {home:()=>holeMenu(mapId)});
+  const cv=app.querySelector("#hc"),ctx=cv.getContext("2d");
+  const fillEl=app.querySelector(".sizebar .fill"),tierEls=[...app.querySelectorAll(".tier")],dotEls=[...app.querySelectorAll(".mission i")],timerEl=app.querySelector(".timer");
+  let dpr=1,cw=0,ch=0;
+  function resize(){dpr=Math.min(2,window.devicePixelRatio||1);cw=cv.clientWidth;ch=cv.clientHeight;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
+  resize();window.addEventListener("resize",resize);
+
+  const kidPics={};Object.keys(KIDS).forEach(k=>{const im=new Image();im.src=KIDS[k].img;kidPics[k]=im;im.onload=()=>{for(const key in sprites)if(key.startsWith(k))delete sprites[key]}});
+  // --- sprites: each kind drawn once into a small canvas (with its shadow), then only copied ---
+  const sprites={};
+  function sprite(k){const key=(k.kid||hkey(k))+k.r;if(sprites[key])return sprites[key];
+    const px=k.r<40?128:k.r<100?220:320,c=document.createElement("canvas");c.width=c.height=px;const g=c.getContext("2d");
+    g.fillStyle="rgba(30,20,10,.22)";g.beginPath();g.ellipse(px/2,px*.8,px*.34,px*.1,0,0,7);g.fill();
+    if(k.kid){const im=kidPics[k.kid];if(im&&im.complete&&im.naturalWidth){const h=px*.95,w=h*im.naturalWidth/im.naturalHeight;g.drawImage(im,(px-w)/2,px*.02,w,h)}else{delete sprites[key];g.font=`${Math.round(px*.6)}px sans-serif`;g.textAlign="center";g.fillText("🧒",px/2,px*.5)}return c}
+    if(k.draw==="marble"){const R=px*.34,cx=px/2,cy=px*.47,gr=g.createRadialGradient(cx-R*.35,cy-R*.4,R*.1,cx,cy,R);
+      gr.addColorStop(0,"#fff");gr.addColorStop(.25,k.col);gr.addColorStop(1,"rgba(0,0,0,.55)");g.fillStyle=k.col;g.beginPath();g.arc(cx,cy,R,0,7);g.fill();g.fillStyle=gr;g.fill();
+      g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=px*.03;g.beginPath();g.arc(cx,cy,R*.62,3.6,4.6);g.stroke()}
+    else{g.fillStyle="#000";g.font=`${Math.round(px*.78)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(k.e,px/2,px*.47)}
+    return sprites[key]=c}
+
+  // --- world ---
+  const items=[];
+  const place=(k,x,y)=>items.push({k,r:k.r,x,y,alive:true,eat:0,wob:0});
+  const free=(x,y,r)=>items.every(o=>Math.hypot(o.x-x,o.y-y)>o.r+r+8)&&Math.hypot(x-HOLE_W/2,y-HOLE_H/2)>r+90;
+  // rocket and T-Rex in opposite corners, so reaching the T-Rex means going around the rocket
+  const corners=shuffle([[.12,.15],[.88,.15],[.12,.85],[.88,.85]]);
+  map.items.filter(k=>k.trex).forEach(k=>place(k,HOLE_W*corners[0][0],HOLE_H*corners[0][1]));
+  map.items.filter(k=>k.rocket).forEach(k=>place(k,HOLE_W*(1-corners[0][0]),HOLE_H*(1-corners[0][1])));
+  const sib=KIDS[who].other,SIB={id:"kardes-"+sib,kid:sib,r:SIB_R,n:1,tr:KIDS[sib].name,en:sib==="kurt"?"Little brother":"Big brother",c:[],sibling:true};
+  const sc=corners.find(c=>c!==corners[0]&&!(Math.abs(c[0]-(1-corners[0][0]))<.01&&Math.abs(c[1]-(1-corners[0][1]))<.01));place(SIB,HOLE_W*sc[0],HOLE_H*sc[1]);
+  map.items.filter(k=>!k.trex&&!k.rocket).sort((a,b)=>b.r-a.r).forEach(k=>{const n=k.n+(k.c.includes(mission.tag)?2:0);
+    for(let i=0;i<n;i++){for(let t=0;t<40;t++){const x=k.r+20+Math.random()*(HOLE_W-2*k.r-40),y=k.r+20+Math.random()*(HOLE_H-2*k.r-40);if(free(x,y,k.r)){place(k,x,y);break}}}});
+  items.forEach(o=>sprite(o.k));
+
+  // --- state ---
+  const hole={x:HOLE_W/2,y:HOLE_H/2,R:28,Rd:28,lx:0,ly:.4};
+  const SKIN=who==="aslan"?HOLE_SKINS.lion:HOLE_SKINS.wolf;let nextBlink=performance.now()+2500,blinkAt=-1e9;
+  let scale=cw/750,camX=hole.x,camY=hole.y,finger=null,last=performance.now(),raf=0,over=false,blockedAt=-1e9,gulpAt=-1e9;
+  const fresh=[];
+  function toast(e){const t=document.createElement("div");t.className="toast";t.innerHTML=`📖 <span>${e}</span>`;app.querySelector(".hole-screen").appendChild(t);setTimeout(()=>t.remove(),2200)}
+  let gotTrex=false,gotSib=false;
+  let tierIdx=0,got=0,said=new Set(),nextName=0,nextBoing=0,toldBig=false,biggest=map.items[0],timeLeft=HOLE_TIME,lastSec=HOLE_TIME;
+  const toWorld=(sx,sy)=>({x:camX+(sx-cw/2)/scale,y:camY+(sy-ch/2)/scale});
+
+  // --- finger: the hole slides toward wherever the finger is; lifting the finger stops it ---
+  const pt=e=>{const b=cv.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top}};
+  cv.addEventListener("pointerdown",e=>{finger=pt(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+  cv.addEventListener("pointermove",e=>{if(finger)finger=pt(e)});
+  const lift=()=>{finger=null};cv.addEventListener("pointerup",lift);cv.addEventListener("pointercancel",lift);
+
+  function swallow(o,now){
+    o.alive=false;o.eat=now;o.ox=o.x;o.oy=o.y;o.rot=(Math.random()<.5?-1:1)*(1.5+Math.random()*2);gulpAt=now;
+    hole.R=Math.sqrt(hole.R*hole.R+map.grow*o.r*o.r);
+    if(o.r>biggest.r)biggest=o.k;
+    const key=hkey(o.k);if(!o.k.sibling&&!P.got.t.includes(key)){P.got.t.push(key);fresh.push(holeIcon(o.k))}
+    if(o.k.card){const [w,id]=o.k.card;if(!P.got[w].includes(id)&&!P.seen[w].includes(id)){P.got[w].push(id);toast(holeIcon(o.k))}}
+    if(o.k.rocket)return end("rocket");
+    if(o.k.trex){gotTrex=true;sfx("win");burst(app.querySelector(".mission"));say(["Süper yıldız!","Ti Reks'i yuttun! Şimdi roketi bul!"]);return}
+    if(o.k.sibling){gotSib=true;sfx("win");burst(app.querySelector(".mission"));say([`Vay! ${acc(KIDS[o.k.kid].name)} da yuttun!`,"Taç kazandın! Şimdi roketi bul!"]);return}
+    if(o.k.c.includes(mission.tag)&&got<mission.n){got++;dotEls[got-1].classList.add("on");sfx("ok");
+      if(got===mission.n){siren();H.badges++;save();say([COUNT_WORDS[got-1],"Görev tamam! Rozet kazandın!"]);burst(app.querySelector(".mission"))}
+      else say([COUNT_WORDS[got-1]])}
+    else if(!said.has(key)&&!speaking&&now>nextName){said.add(key);nextName=now+1600;say([(o.k.say||o.k.tr)+"!",{t:o.k.en+"!",lang:"en-US"}])}
+    else gulpSound(o,now);
+  }
+  let chain=0,lastGulp=0,noise=null;const SCALE=[0,2,4,5,7,9,11,12,14,16];
+  function gulpSound(o,now){chain=now-lastGulp<450?Math.min(chain+1,SCALE.length-1):0;lastGulp=now;
+    try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,c=o.k.c||[],up=Math.pow(2,SCALE[chain]/12);
+      const tone=(type,f1,f2,len,vol)=>{const os=AC.createOscillator(),g=AC.createGain();os.type=type;os.frequency.setValueAtTime(f1,t);os.frequency.exponentialRampToValueAtTime(f2,t+len);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len+.04);os.connect(g).connect(AC.destination);os.start(t);os.stop(t+len+.06)};
+      const base=Math.max(150,720-o.r*3.2)*up;
+      if(c.includes("hayvan"))tone("sine",base*1.6,base*2.4,.09,.1);
+      else if(c.includes("seker")){if(!noise){noise=AC.createBuffer(1,AC.sampleRate*.12,AC.sampleRate);const dd=noise.getChannelData(0);for(let i=0;i<dd.length;i++)dd[i]=(Math.random()*2-1)*(1-i/dd.length)}
+        const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=noise;f.type="bandpass";f.frequency.value=2200*up;g.gain.value=.25;n.connect(f).connect(g).connect(AC.destination);n.start(t)}
+      else if(c.includes("tasit")){tone("square",base*.9,base*.9,.07,.05);setTimeout(()=>{try{const t2=AC.currentTime,os=AC.createOscillator(),g=AC.createGain();os.type="square";os.frequency.value=base*1.2;g.gain.setValueAtTime(.05,t2);g.gain.exponentialRampToValueAtTime(.001,t2+.1);os.connect(g).connect(AC.destination);os.start(t2);os.stop(t2+.12)}catch(_){}},80)}
+      else tone("sine",base,base*.35,.16,.12);
+    }catch(_){}}
+  function confettiAt(x,y){const host=app.querySelector(".hole-screen");if(!host)return;for(let k=0;k<18;k++){const sp=document.createElement("span");sp.className="fx";sp.textContent=rnd(["⭐","✨","🎉","🌟"]);
+    sp.style.left=x+"px";sp.style.top=y+"px";sp.style.setProperty("--dx",(Math.random()*500-250)+"px");sp.style.setProperty("--dy",(Math.random()*-400-60)+"px");sp.style.setProperty("--r",(Math.random()*360)+"deg");host.appendChild(sp);setTimeout(()=>sp.remove(),1200)}}
+  function pop(r){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+    o.type="sine";o.frequency.setValueAtTime(Math.max(140,700-r*3),t);o.frequency.exponentialRampToValueAtTime(90,t+.18);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.22)}catch(_){}}
+  function siren(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type="triangle";
+    for(let i=0;i<4;i++){o.frequency.setValueAtTime(660,t+i*.3);o.frequency.linearRampToValueAtTime(880,t+i*.3+.15)}g.gain.setValueAtTime(.12,t);g.gain.linearRampToValueAtTime(.001,t+1.25);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+1.3)}catch(_){}}
+  function tick(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.frequency.value=1200;g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.09)}catch(_){}}
+
+  function update(dt,now){
+    // the drawn size follows the real size smoothly, and the camera follows the drawn size slowly: no jumps
+    hole.Rd+=(hole.R-hole.Rd)*Math.min(1,dt*3);
+    const step=[28,48,75,110,155,205,250].filter(v=>v<=hole.R).pop()||28;
+    const target=cw/Math.min(Math.max(step*1.25*15,750),HOLE_W*1.05);scale+=(target-scale)*Math.min(1,dt*1.6);
+    if(finger){const w=toWorld(finger.x,finger.y),dx=w.x-hole.x,dy=w.y-hole.y,d=Math.hypot(dx,dy);
+      if(d>2){const max=620/scale,sp=Math.min(max,d*5);const st=Math.min(d,sp*dt);hole.x+=dx/d*st;hole.y+=dy/d*st;hole.lx+=(dx/d-hole.lx)*Math.min(1,dt*6);hole.ly+=(dy/d-hole.ly)*Math.min(1,dt*6)}}
+    hole.x=Math.max(hole.R*.5,Math.min(HOLE_W-hole.R*.5,hole.x));hole.y=Math.max(hole.R*.5,Math.min(HOLE_H-hole.R*.5,hole.y));
+    const vw=cw/scale,vh=ch/scale;
+    const tx=vw>=HOLE_W?HOLE_W/2:Math.max(vw/2,Math.min(HOLE_W-vw/2,hole.x)),ty=vh>=HOLE_H?HOLE_H/2:Math.max(vh/2,Math.min(HOLE_H-vh/2,hole.y));
+    camX+=(tx-camX)*Math.min(1,dt*8);camY+=(ty-camY)*Math.min(1,dt*8);
+    const R=hole.R;
+    for(const o of items){if(!o.alive)continue;const dx=o.x-hole.x,dy=o.y-hole.y;if(Math.abs(dx)>R+o.r||Math.abs(dy)>R+o.r)continue;
+      const d=Math.hypot(dx,dy);
+      if(o.r<R*EAT){if(d<R-o.r*.35){if(o.r<R*.55||(o.teeter&&now-o.teeter>280))swallow(o,now);else if(!o.teeter)o.teeter=now}else o.teeter=0;if(over)return}
+      else if(d<R+o.r*.3){o.wob=now;blockedAt=now;if(now>nextBoing){nextBoing=now+1800;sfx("no");if(!toldBig&&!speaking){toldBig=true;say(["Bu çok büyük! Halka kırmızı yanıyor. Önce küçük şeyleri yutup büyü!"])}}}}
+    while(tierIdx+1<TIERS.length&&TIERS[tierIdx+1].r<R*EAT){tierIdx++;tierEls[tierIdx].classList.add("on","pulse");sfx("win");confettiAt((hole.x-camX)*scale+cw/2,(hole.y-camY)*scale+ch/2);const tl=TIERS[tierIdx].sib?`Artık ${acc(KIDS[sib].name)} yutabilirsin! En büyük hedef o!`:TIERS[tierIdx].say;if(tl)say([tl])}
+    if(R>H.best)H.best=R;
+    if(timed){timeLeft-=dt;const s=Math.max(0,Math.ceil(timeLeft));if(s!==lastSec){lastSec=s;timerEl.firstChild.textContent=s;timerEl.style.setProperty("--p",(s/HOLE_TIME*100)+"%");
+      if(s===10)say(["On saniye kaldı!"]);if(s<=5&&s>0)tick();if(s===0)end("time")}}
+  }
+
+  const G=map.ground;
+  function ground(l,t,vw,vh){
+    const T=200,x0=Math.max(0,Math.floor(l/T)),x1=Math.min(HOLE_W/T,Math.ceil((l+vw)/T)),y0=Math.max(0,Math.floor(t/T)),y1=Math.min(HOLE_H/T,Math.ceil((t+vh)/T));
+    for(let ty=y0;ty<y1;ty++)for(let tx=x0;tx<x1;tx++){
+      ctx.fillStyle=G.type==="planks"?(ty%2?G.a:G.b):(tx+ty)%2?G.a:G.b;ctx.fillRect(tx*T,ty*T,T,T);
+      if(G.type==="planks"){ctx.fillStyle="rgba(90,55,20,.18)";ctx.fillRect(tx*T,ty*T,T,3);if((tx+ty*3)%4===0)ctx.fillRect(tx*T,ty*T,3,T)}
+      if(G.type==="road"){ctx.fillStyle="rgba(255,255,255,.75)";ctx.fillRect(tx*T+30,ty*T+97,70,6)}}
+    ctx.strokeStyle=G.edge;ctx.lineWidth=14;ctx.strokeRect(-7,-7,HOLE_W+14,HOLE_H+14);
+  }
+  function draw(now){
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=G.out;ctx.fillRect(0,0,cw,ch);
+    ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*(cw/2-camX*scale),dpr*(ch/2-camY*scale));
+    const vw=cw/scale,vh=ch/scale,l=camX-vw/2,t=camY-vh/2,r=l+vw,b=t+vh;
+    ground(l,t,vw,vh);
+    // items on the ground, only those on screen
+    for(const o of items){if(!o.alive)continue;if(o.x+o.r<l||o.x-o.r>r||o.y+o.r<t||o.y-o.r>b)continue;
+      let x=o.x;if(now-o.wob<350)x+=Math.sin(now*.06)*o.r*.08*(1-(now-o.wob)/350);
+      const s=o.r*2.3;
+      if(o.teeter){const a=Math.atan2(hole.y-o.y,hole.x-o.x),k=Math.min(1,(now-o.teeter)/280);ctx.save();ctx.translate(x+Math.cos(a)*o.r*.25*k,o.y+Math.sin(a)*o.r*.25*k);ctx.rotate(Math.sin(now*.05)*.12*k+Math.cos(a)*.25*k);ctx.drawImage(sprite(o.k),-s/2,-s/2,s,s);ctx.restore();continue}
+      ctx.drawImage(sprite(o.k),x-s/2,o.y-s/2,s,s)}
+    // hole dressed as the player's animal: fur and ears behind, the dark hole, the rim, a glowing ring (red under something too big)
+    const hx=hole.x,hy=hole.y,Rd=hole.Rd,red=now-blockedAt<300,gp=Math.max(0,1-(now-gulpAt)/250);
+    SKIN.back(ctx,hx,hy,Rd);
+    const gr=ctx.createRadialGradient(hx,hy-Rd*.15,Rd*.1,hx,hy,Rd);gr.addColorStop(0,"#000");gr.addColorStop(.8,"#0b0714");gr.addColorStop(1,SKIN.inner);
+    ctx.fillStyle=gr;ctx.beginPath();ctx.arc(hx,hy,Rd,0,7);ctx.fill();
+    ctx.lineWidth=Rd*.12;ctx.strokeStyle=SKIN.rim;ctx.beginPath();ctx.arc(hx,hy,Rd+Rd*.04,0,7);ctx.stroke();
+    const ring=red?"255,60,60":SKIN.glow,rw=Math.max(4,Rd*.07)*(1+gp*.6);
+    ctx.lineWidth=rw*2.4;ctx.strokeStyle=`rgba(${ring},${red?.35:.22})`;ctx.beginPath();ctx.arc(hx,hy,Rd+Rd*.12+rw*.6,0,7);ctx.stroke();
+    ctx.lineWidth=rw*.8;ctx.strokeStyle=`rgba(${ring},.95)`;ctx.beginPath();ctx.arc(hx,hy,Rd+Rd*.12,0,7);ctx.stroke();
+    // falling: pulled in slowly then faster, turning, shrinking and fading into the dark
+    for(const o of items){if(o.alive||!o.eat)continue;const dur=220+o.r*2.4,t=(now-o.eat)/dur;if(t>=1){o.eat=0;continue}
+      const e=t*t*(3-2*t),x=o.ox+(hx-o.ox)*Math.min(1,e*1.3),y=o.oy+(hy-o.oy)*Math.min(1,e*1.3),s=o.r*2.3*(1-e*.85);
+      ctx.save();
+      if(t>.3){ctx.beginPath();ctx.arc(hx,hy,Rd,0,7);ctx.clip()}
+      ctx.translate(x,y+(t>.3?(t-.3)*o.r*.8:0));ctx.rotate(o.rot*e);ctx.scale(1,1-.45*Math.min(1,e*1.6));
+      ctx.drawImage(sprite(o.k),-s/2,-s/2,s,s);
+      if(t>.3){ctx.fillStyle=`rgba(5,3,12,${Math.min(.9,(t-.3)*1.4)})`;ctx.beginPath();ctx.arc(0,0,s*.55,0,7);ctx.fill()}
+      ctx.restore()}
+    // the size you started with, as a faint ring: you can see how much you grew
+    if(hole.Rd>45){ctx.save();ctx.setLineDash([6,8]);ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,.45)";ctx.beginPath();ctx.arc(hx,hy,28,0,7);ctx.stroke();ctx.restore()}
+    if(now>nextBlink){blinkAt=now;nextBlink=now+2500+Math.random()*3000}
+    drawEyes(ctx,hx,hy,Rd,hole.lx,hole.ly,SKIN,now-blinkAt<140,now-gulpAt<320,red);
+    fillEl.style.width=Math.min(100,hole.Rd/maxR*100)+"%";
+  }
+  function frame(now){if(over)return;const dt=Math.min(.05,(now-last)/1000);last=now;update(dt,now);if(!over)draw(now);raf=requestAnimationFrame(frame)}
+  raf=requestAnimationFrame(t=>{last=t;frame(t)});
+  // tier markers placed by the size they need
+  const maxR=TIERS[TIERS.length-1].r/EAT;tierEls.forEach((el,i)=>{el.style.left=`calc(${Math.min(97,TIERS[i].r/EAT/maxR*100)}% - 22px)`});tierEls[0].classList.add("on");
+  window.__hole={hole,items,end:w=>end(w)}; // test hook
+  onLeave=()=>{over=true;cancelAnimationFrame(raf);window.removeEventListener("resize",resize);save()};
+  say([map.name+"!",timed?"İki dakikan var! Roketi bulup yutabilir misin?":"Deliği parmağınla gezdir. Küçük şeyleri yut ve büyü!",mission.say]);
+
+  // how: "rocket" level done, "super" T-Rex eaten, "time" timed mode ran out before the rocket
+  function end(how){if(over)return;over=true;cancelAnimationFrame(raf);
+    const M=H.maps[mapId]=H.maps[mapId]||{};if(how!=="time"){M.done=true;if(gotTrex)M.super=true;if(gotSib)M.crown=true}save();
+    const ok=how!=="time",idx=HOLE_MAPS.findIndex(m=>m.id===mapId),next=how==="rocket"&&HOLE_MAPS[idx+1];
+    setTimeout(()=>{
+      view(`<div class="screen result">
+        <div class="winrow">${kidImg(who,"cheer")}<div class="wincol">
+          <div class="stars">${[0,1,2].map(k=>`<span class="${ok?"":"off"}">⭐</span>`).join("")}</div>
+          ${ok&&(gotTrex||gotSib)?`<div class="bonus">${gotTrex?"🌟":""}${gotSib?"👑":""}</div>`:""}
+          ${got>=mission.n?`<div class="badge-won">🏅 ${mission.icon}</div>`:""}
+          ${fresh.length?`<div class="newtoys">📖 ${fresh.slice(0,10).join(" ")}</div>`:""}</div></div>
+        <div class="row"><button class="btn" data-a="again" aria-label="Tekrar">🔁</button>${next?`<button class="btn nextmap" data-a="next" aria-label="Sonraki harita">${next.icon}➡️</button>`:""}<button class="btn" data-a="maps" aria-label="Haritalar">🗺️</button><button class="btn" data-a="home" aria-label="Ana ekran">🏠</button></div></div>`,
+      {again:()=>holeGame(mapId,timed),next:()=>holeMenu(next.id),maps:holeMaps,home:()=>go("")});
+      if(ok){sfx("win");burst(app.querySelector(".stars"))}
+      const news=fresh.length?["Yeni kartlar defterine eklendi!"]:[];
+      say(ok?["Roketi yuttun! Bölüm tamam!",...(gotTrex?["Süper yıldız da kazandın!"]:[]),...(gotSib?["Taç da kazandın!"]:[]),...(next?[next.name+" haritası açıldı!"]:[]),...news]
+        :["Süre bitti! Roketi yutamadık.","Bir daha deneyelim mi?",...news]);
+    },ok?650:200);
+  }
+}
+
+// ================= MACERA YOLU =================
+// Side-scrolling ride: the vehicle drives on its own, the child jumps over low things and ducks under high ones,
+// and picks up things along the way. Two maps, three fixed levels each; levels open one after another.
+const RUN_MAPS=[
+ {id:"vadi",icon:"🦖",name:"Dinozor vadisi",vehicle:"jeep",
+  pick:[{e:"🥚",tr:"yumurta",en:"Egg"},{e:"🦴",tr:"fosil",en:"Fossil"}],
+  low:["rock","log"],high:["vine","ptero"]},
+ {id:"maden",icon:"⛏️",name:"Maden",vehicle:"cart",
+  pick:[{e:"💎",tr:"elmas",en:"Diamond"}],
+  low:["crate","stone","gap"],high:["beam","bat"]},
+];
+// level = map + number; speed (screen widths per second) and length (seconds) grow with each level
+const RUN_LEVELS=[];RUN_MAPS.forEach(m=>[0,1,2].forEach(i=>RUN_LEVELS.push({map:m,n:i+1,speed:.36+i*.07,secs:55+i*15,seed:(m.id==="vadi"?11:71)+i*13})));
+const NUM_TR=n=>{const b=["","bir","iki","üç","dört","beş","altı","yedi","sekiz","dokuz"],o=["","on","yirmi","otuz","kırk","elli","altmış","yetmiş","seksen","doksan"];
+  if(n===0)return "sıfır";if(n>=100)return "yüz"+(n%100?" "+NUM_TR(n%100):"");return (o[Math.floor(n/10)]+" "+b[n%10]).trim()};
+const cap=s=>s[0].toLocaleUpperCase("tr")+s.slice(1);
+
+function runStats(){const P=prof();P.run=P.run||{open:0,stars:{}};return P.run}
+function runMenu(){
+  const S=runStats();
+  view(`<div class="screen"><div class="bar">${homeBtn}${kidFace(who)}<div class="grow"></div>${sayBtn}</div>
+    <div class="runmaps">${RUN_MAPS.map(m=>`<div class="runmap run-${m.id}"><span class="rmicon">${m.icon}</span><div class="rlevels">
+      ${RUN_LEVELS.map((L,i)=>L.map!==m?"":`<button class="btn rlevel ${i>S.open?"locked":""}" data-a="lvl" data-v="${i}"><span class="rn">${i>S.open?"🔒":L.n}</span><span class="rs">${"⭐".repeat(S.stars[i]||0)}</span></button>`).join("")}
+    </div></div>`).join("")}</div></div>`,
+  {home:()=>go(""),again:ask,lvl(i){i=+i;if(i>S.open){sfx("no");return say(["Bu bölüm kilitli. Önce önceki bölümü bitir!"])}sfx("ok");runGame(i)}});
+  function ask(){const L=RUN_LEVELS[Math.min(S.open,RUN_LEVELS.length-1)];say(["Macera yolu!",`${L.map.name}, ${NUM_TR(L.n)}. bölüm seni bekliyor!`])}
+  ask();
+}
+
+function runGame(li){
+  const L=RUN_LEVELS[li],M=L.map,S=runStats();
+  view(`<div class="run-screen run-${M.id}"><canvas id="rc"></canvas>
+    <div class="hud-top"><div class="hudl"><button class="btn icon" data-a="back" aria-label="Geri">🏠</button>${kidFace(who)}</div>
+      <div class="hearts"><span>❤️</span><span>❤️</span><span>❤️</span></div>
+      <div class="picks">${M.pick.map(p=>`<span class="pk"><i>${p.e}</i><b>0</b></span>`).join("")}</div></div>
+    <div class="runprog"><div class="fill"></div><span class="cp" style="left:33.3%">🚩</span><span class="cp" style="left:66.6%">🚩</span><span class="flag">🏁</span></div>
+    <div class="warn" hidden><span class="wi"></span><span class="wa"></span></div><div class="hand" hidden>👇</div>
+    <button class="btn runbtn duck" aria-label="Eğil">⬇️</button><button class="btn runbtn jump" aria-label="Zıpla">⬆️</button></div>`,
+  {back:()=>runMenu()});
+  const cv=app.querySelector("#rc"),ctx=cv.getContext("2d"),heartEls=[...app.querySelectorAll(".hearts span")],pickEls=[...app.querySelectorAll(".pk b")],fillEl=app.querySelector(".runprog .fill"),warnEl=app.querySelector(".warn"),handEl=app.querySelector(".hand"),cpEls=[...app.querySelectorAll(".runprog .cp")];
+  let dpr=1,W=0,H=0;
+  function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);buildBg()}
+
+  // ---- fixed level layout from the level's seed: same level, same road every time ----
+  let seed=L.seed;const rnd1=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+  const total=L.speed*L.secs; // in screen widths
+  const things=[]; // {x (screen widths), kind, ...}
+  let x=1.2;
+  while(x<total-1){
+    const kindLow=rnd1()<.6;
+    const kind=kindLow?M.low[Math.floor(rnd1()*M.low.length)]:M.high[Math.floor(rnd1()*M.high.length)];
+    things.push({x,kind,low:kindLow,hit:false});
+    // treats: an arc over low things (reward for jumping), a line under high ones (reward for ducking)
+    const p=M.pick[Math.floor(rnd1()*M.pick.length)];
+    if(kindLow)for(let k=-2;k<=2;k++)things.push({x:x+k*.045,pick:p,arc:1-Math.abs(k)/3});
+    else for(let k=-2;k<=2;k++)things.push({x:x+k*.05,pick:p,arc:-.2});
+    // free stretch with a few treats on the ground
+    const gapW=L.speed*(1.5+rnd1()*1.3);
+    for(let k=1;k<4;k++)if(rnd1()<.5)things.push({x:x+gapW*k/4,pick:M.pick[Math.floor(rnd1()*M.pick.length)],arc:0});
+    x+=gapW;
+  }
+  const picksTotal=M.pick.map(p=>things.filter(t=>t.pick===p).length),got=M.pick.map(()=>0);
+
+  // ---- player ----
+  const pl={y:0,vy:0,duckUntil:0,hurtAt:-1e9,held:false,jumpBuf:0,helmet:false};
+  const CPS=[total/3,total*2/3];let lastCp=0,cpFails={},speedMul=1,ts=1,tsTarget=1,introduced=new Set(),teach=null,warned=null,fx=[];
+  const ICON={rock:"🪨",log:"🪵",crate:"📦",stone:"🪨",gap:"🕳️",vine:"🌿",ptero:"🦅",beam:"🪵",bat:"🦇"};
+  let hearts=3,dist=0,last=performance.now(),raf=0,over=false,nextName=0,said=new Set(),fallAt=0;
+  const GROUND=()=>H*.8;
+  function jump(){if(over)return;if(pl.y===0){pl.vy=-H*1.75;sfx2(520,780,.12)}else pl.jumpBuf=performance.now()+200}
+  function duck(){if(!over){pl.duckUntil=performance.now()+700;if(pl.y<0)pl.vy=Math.max(pl.vy,H*1.6);sfx2(360,240,.1)}}
+  const jb=app.querySelector(".runbtn.jump"),db=app.querySelector(".runbtn.duck");
+  jb.addEventListener("pointerdown",e=>{e.preventDefault();jump()});db.addEventListener("pointerdown",e=>{e.preventDefault();pl.held=true;duck()});["pointerup","pointercancel","pointerleave"].forEach(ev=>db.addEventListener(ev,()=>{if(pl.held)pl.duckUntil=Math.max(pl.duckUntil,performance.now()+150);pl.held=false}));
+  // swipes on the picture work too: up = jump, down = duck, a simple tap = jump
+  let sy=null;cv.addEventListener("pointerdown",e=>{sy=e.clientY});cv.addEventListener("pointerup",e=>{if(sy==null)return;const d=e.clientY-sy;sy=null;if(d>40)duck();else jump()});
+  function sfx2(f1,f2,len){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+len+.05);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+len+.08)}catch(_){}}
+
+  // ---- backgrounds: drawn once into wide strips, then scrolled at different speeds ----
+  let bg=[];
+  function strip(w,h,paint){const c=document.createElement("canvas");c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);const g=c.getContext("2d");g.scale(dpr,dpr);paint(g,w,h);return c}
+  function buildBg(){if(!W)return;const w=W*2;
+    if(M.id==="vadi")bg=[
+      {k:.08,c:strip(w,H,(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,"#ffb46b");s.addColorStop(.55,"#ffe0a8");s.addColorStop(1,"#f6d39b");g.fillStyle=s;g.fillRect(0,0,w,h);
+        g.fillStyle="#fff2c4";g.beginPath();g.arc(w*.2,h*.22,h*.08,0,7);g.fill();g.arc(w*.7,h*.22,h*.08,0,7);
+        for(const vx of [.35,.85]){g.fillStyle="#8a5a4a";g.beginPath();g.moveTo(w*(vx-.12),h*.62);g.lineTo(w*(vx-.02),h*.3);g.lineTo(w*(vx+.02),h*.3);g.lineTo(w*(vx+.12),h*.62);g.fill();
+          g.fillStyle="#e2593a";g.beginPath();g.moveTo(w*(vx-.02),h*.3);g.lineTo(w*(vx+.02),h*.3);g.lineTo(w*(vx+.01),h*.36);g.lineTo(w*(vx-.015),h*.38);g.fill();
+          g.fillStyle="rgba(120,110,110,.35)";for(let i=0;i<4;i++){g.beginPath();g.arc(w*vx+i*h*.02,h*(.27-i*.05),h*(.03+i*.012),0,7);g.fill()}}})},
+      {k:.25,c:strip(w,H,(g,w,h)=>{g.fillStyle="#9fbf6a";g.beginPath();g.moveTo(0,h*.72);for(let i=0;i<=8;i++)g.quadraticCurveTo(w*(i/8-.06),h*(.55+(i%2)*.06),w*i/8,h*.66);g.lineTo(w,h);g.lineTo(0,h);g.fill();
+        g.font=`${h*.16}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;g.textBaseline="bottom";g.globalAlpha=.55;g.fillText("🦕",w*.15,h*.7);g.fillText("🦕",w*.62,h*.69);g.globalAlpha=1})},
+      {k:.55,c:strip(w,H,(g,w,h)=>{for(let i=0;i<7;i++){const px=w*(i+.3)/7,b=h*.8;g.strokeStyle="#7a5a32";g.lineWidth=h*.018;g.beginPath();g.moveTo(px,b);g.quadraticCurveTo(px+h*.03,b-h*.15,px+h*.01,b-h*.28);g.stroke();
+        g.fillStyle=i%2?"#3f8f3a":"#4ea446";for(let a=0;a<6;a++){g.beginPath();g.ellipse(px+h*.01+Math.cos(a)*h*.06,b-h*.28+Math.sin(a)*h*.02,h*.08,h*.025,a,0,7);g.fill()}}})}];
+    else bg=[
+      {k:.08,c:strip(w,H,(g,w,h)=>{const s=g.createLinearGradient(0,0,0,h);s.addColorStop(0,"#1d1410");s.addColorStop(1,"#3b2a1e");g.fillStyle=s;g.fillRect(0,0,w,h);
+        for(let i=0;i<40;i++){const px=(i*97%100)/100*w,py=(i*53%70)/100*h;g.fillStyle=["#5fd3ff","#b98cff","#7dffb3"][i%3];g.globalAlpha=.55;g.beginPath();g.moveTo(px,py-h*.02);g.lineTo(px+h*.01,py);g.lineTo(px,py+h*.02);g.lineTo(px-h*.01,py);g.fill()}g.globalAlpha=1})},
+      {k:.55,c:strip(w,H,(g,w,h)=>{for(let i=0;i<5;i++){const px=w*(i+.5)/5;g.fillStyle="#6b4424";g.fillRect(px-h*.02,h*.12,h*.04,h*.68);g.fillRect(px-h*.12,h*.12,h*.24,h*.04);
+        const gl=g.createRadialGradient(px+h*.06,h*.24,0,px+h*.06,h*.24,h*.12);gl.addColorStop(0,"rgba(255,210,120,.65)");gl.addColorStop(1,"rgba(255,210,120,0)");g.fillStyle=gl;g.beginPath();g.arc(px+h*.06,h*.24,h*.12,0,7);g.fill();
+        g.fillStyle="#ffcf6b";g.fillRect(px+h*.045,h*.21,h*.03,h*.05)}})}];
+  }
+  resize();window.addEventListener("resize",resize);
+
+  // ---- emoji sprites ----
+  const spr={};function es(e){if(spr[e])return spr[e];const px=96,c=document.createElement("canvas");c.width=c.height=px;const g=c.getContext("2d");g.font=`${px*.8}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillText(e,px/2,px*.53);return spr[e]=c}
+  const kidIm=new Image();kidIm.src=KIDS[who].img;
+
+  // ---- obstacles: size/position in units of H; low ones are jumped, high ones are ducked ----
+  function obsBox(t,sx){const G=GROUND();
+    switch(t.kind){
+      case "rock":return {x:sx-H*.06,y:G-H*.11,w:H*.12,h:H*.11};
+      case "log":return {x:sx-H*.075,y:G-H*.08,w:H*.15,h:H*.08};
+      case "crate":return {x:sx-H*.06,y:G-H*.12,w:H*.12,h:H*.12};
+      case "stone":return {x:sx-H*.05,y:G-H*.14,w:H*.1,h:H*.14};
+      case "gap":return {x:sx-H*.08,y:G,w:H*.16,h:H*.2,gap:true};
+      case "vine":return {x:sx-H*.06,y:0,w:H*.12,h:G-H*.27};
+      case "ptero":return {x:sx-H*.09,y:G-H*.37,w:H*.18,h:H*.11};
+      case "beam":return {x:sx-H*.1,y:0,w:H*.2,h:G-H*.27};
+      case "bat":return {x:sx-H*.06,y:G-H*.37,w:H*.12,h:H*.11};
+    }}
+  function drawObs(t,b,now){const G=GROUND();ctx.save();
+    switch(t.kind){
+      case "rock":ctx.fillStyle="#8d8a86";ctx.beginPath();ctx.ellipse(b.x+b.w/2,G-b.h*.45,b.w/2,b.h*.6,0,Math.PI,0);ctx.fill();ctx.fillStyle="#a9a6a1";ctx.beginPath();ctx.ellipse(b.x+b.w*.4,G-b.h*.65,b.w*.2,b.h*.15,0,0,7);ctx.fill();break;
+      case "log":ctx.fillStyle="#7a4b24";ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle="#c98a4b";ctx.beginPath();ctx.ellipse(b.x+b.w,b.y+b.h/2,b.h*.3,b.h/2,0,0,7);ctx.fill();ctx.strokeStyle="#7a4b24";ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(b.x+b.w,b.y+b.h/2,b.h*.15,b.h*.25,0,0,7);ctx.stroke();break;
+      case "crate":ctx.fillStyle="#a8743a";ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle="#6b4420";ctx.lineWidth=H*.012;ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+b.w,b.y+b.h);ctx.moveTo(b.x+b.w,b.y);ctx.lineTo(b.x,b.y+b.h);ctx.stroke();break;
+      case "stone":ctx.fillStyle="#6d6258";ctx.beginPath();ctx.moveTo(b.x,G);ctx.lineTo(b.x+b.w*.35,b.y);ctx.lineTo(b.x+b.w*.7,b.y+b.h*.3);ctx.lineTo(b.x+b.w,G);ctx.fill();ctx.fillStyle="#9de3ff";ctx.beginPath();ctx.moveTo(b.x+b.w*.4,b.y+b.h*.3);ctx.lineTo(b.x+b.w*.5,b.y+b.h*.1);ctx.lineTo(b.x+b.w*.55,b.y+b.h*.4);ctx.fill();break;
+      case "gap":ctx.fillStyle="#0d0906";ctx.fillRect(b.x,G-2,b.w,H-G+4);break;
+      case "vine":{ctx.strokeStyle="#3f7d2e";ctx.lineWidth=H*.012;for(let k=0;k<3;k++){const vx=b.x+b.w*(.2+k*.3);ctx.beginPath();ctx.moveTo(vx,0);ctx.quadraticCurveTo(vx+Math.sin(now/400+k)*H*.02,b.h*.5,vx,b.h);ctx.stroke();
+        ctx.fillStyle="#5fae45";for(let l=1;l<6;l++){ctx.beginPath();ctx.ellipse(vx+(l%2?1:-1)*H*.018,b.h*l/6,H*.022,H*.01,(l%2?.6:-.6),0,7);ctx.fill()}}break}
+      case "ptero":{const fl=Math.sin(now/120)*b.h*.4;ctx.fillStyle="#b2603a";ctx.beginPath();ctx.moveTo(b.x,b.y+b.h/2+fl);ctx.lineTo(b.x+b.w/2,b.y+b.h/2);ctx.lineTo(b.x+b.w,b.y+b.h/2+fl);ctx.lineTo(b.x+b.w/2,b.y+b.h*.75);ctx.fill();
+        ctx.fillStyle="#8a4426";ctx.beginPath();ctx.ellipse(b.x+b.w/2,b.y+b.h*.6,b.w*.12,b.h*.18,0,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(b.x+b.w*.42,b.y+b.h*.55);ctx.lineTo(b.x+b.w*.15,b.y+b.h*.45);ctx.lineTo(b.x+b.w*.42,b.y+b.h*.62);ctx.fill();break}
+      case "beam":ctx.fillStyle="#7b4f2a";ctx.fillRect(b.x,b.h-H*.07,b.w,H*.07);ctx.fillRect(b.x+b.w*.1,0,H*.03,b.h);ctx.fillRect(b.x+b.w*.9-H*.03,0,H*.03,b.h);ctx.fillStyle="#f6c843";ctx.fillRect(b.x,b.h-H*.025,b.w,H*.012);break;
+      case "bat":ctx.drawImage(es("🦇"),b.x,b.y+Math.sin(now/150)*H*.02,b.w,b.h);break;
+    }ctx.restore()}
+
+  // ---- the vehicle with the child in it ----
+  const PX=()=>W*.22;
+  function playerBox(now){const ducking=(pl.held||now<pl.duckUntil)&&pl.y===0,G=GROUND(),h=ducking?H*.17:H*.3;return {x:PX()-H*.1,y:G+pl.y-h,w:H*.2,h,ducking}}
+  function drawPlayer(now){
+    const G=GROUND(),x=PX(),y=G+pl.y,b=playerBox(now),hurt=now-pl.hurtAt<1200&&Math.floor(now/100)%2;if(hurt)ctx.globalAlpha=.45;
+    const col=who==="aslan"?"#2f5fd0":"#d9781a",wheel=(dist*W/(H*.05))%(Math.PI*2);
+    // child: upper body above the vehicle (lower when ducking)
+    if(kidIm.complete&&kidIm.naturalWidth){const sh=kidIm.naturalHeight*.48,sw=kidIm.naturalWidth,dh=b.ducking?H*.1:H*.2,dw=dh*sw/sh;ctx.drawImage(kidIm,0,0,sw,sh,x-dw/2-H*.01,y-H*.08-dh+(b.ducking?H*.03:0),dw,dh)}
+    if(M.vehicle==="jeep"){ctx.fillStyle=col;rr(x-H*.13,y-H*.1,H*.26,H*.07,H*.02);ctx.fill();ctx.fillStyle="#1d2630";rr(x+H*.04,y-H*.14,H*.07,H*.05,H*.01);ctx.fill();ctx.fillStyle="#9fd8ff";ctx.fillRect(x+H*.05,y-H*.135,H*.05,H*.03);
+      ctx.strokeStyle="#333";ctx.lineWidth=H*.012;ctx.beginPath();ctx.moveTo(x-H*.1,y-H*.1);ctx.lineTo(x-H*.08,y-H*.2);ctx.lineTo(x+H*.02,y-H*.2);ctx.lineTo(x+H*.04,y-H*.1);if(!b.ducking)ctx.stroke();
+      ctx.fillStyle="#ffe27a";ctx.beginPath();ctx.arc(x+H*.125,y-H*.075,H*.012,0,7);ctx.fill()}
+    else{ctx.fillStyle="#7c858f";ctx.beginPath();ctx.moveTo(x-H*.12,y-H*.13);ctx.lineTo(x+H*.12,y-H*.13);ctx.lineTo(x+H*.1,y-H*.035);ctx.lineTo(x-H*.1,y-H*.035);ctx.fill();ctx.fillStyle=col;ctx.fillRect(x-H*.12,y-H*.13,H*.24,H*.025)}
+    for(const wx of [-.075,.075]){ctx.fillStyle="#1b1b1b";ctx.beginPath();ctx.arc(x+wx*H,y-H*.03,H*.035,0,7);ctx.fill();ctx.strokeStyle="#bbb";ctx.lineWidth=H*.008;ctx.beginPath();ctx.moveTo(x+wx*H,y-H*.03);ctx.lineTo(x+wx*H+Math.cos(wheel)*H*.025,y-H*.03+Math.sin(wheel)*H*.025);ctx.stroke()}
+    ctx.globalAlpha=1}
+  function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+
+  function hit(now,why){if(now-pl.hurtAt<1200||over)return;pl.hurtAt=now;
+    const x=PX(),y=GROUND()+pl.y-H*.12;for(let i=0;i<10;i++)fx.push({t:now,x,y,vx:(Math.random()-.5)*H*.9,vy:-Math.random()*H*.5,dust:true});
+    sfx("no");
+    if(pl.helmet){pl.helmet=false;say(["Kask korudu!"]);return}
+    hearts--;heartEls[hearts]&&heartEls[hearts].classList.add("lost");
+    if(hearts<=0){respawn(now);return}
+    say([rnd(["Ups!","Hoppala!","Aman!"])])}
+  // all hearts gone: a tow truck brings him back to the last flag; after two tries there, a bit slower and a helmet
+  function respawn(now){
+    over=true;cpFails[lastCp]=(cpFails[lastCp]||0)+1;
+    const help=cpFails[lastCp]>=2;
+    say(["Çekici geldi!",lastCp?"Bayraktan devam!":"Baştan başlıyoruz!",...(help?["Sana bir kask verdim!"]:[])]);
+    setTimeout(()=>{if(done)return;
+      dist=Math.max(0,lastCp-L.speed*.6);hearts=3;heartEls.forEach(e=>e.classList.remove("lost"));pl.y=0;pl.vy=0;pl.hurtAt=performance.now();
+      for(const t of things)if(t.x>dist-.05&&!t.pick){t.done=false;t.hit=false}
+      if(help){speedMul=.9;pl.helmet=true}
+      over=false;last=performance.now()},1300);
+  }
+  function overlap(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+
+  function update(dt,now){
+    ts+=(tsTarget-ts)*Math.min(1,dt*8);dt*=ts;
+    dist+=L.speed*speedMul*dt;
+    // jump physics
+    if(pl.y<0||pl.vy<0){pl.vy+=H*4.4*dt;pl.y+=pl.vy*dt;if(pl.y>=0){pl.y=0;pl.vy=0;if(now<pl.jumpBuf){pl.jumpBuf=0;pl.vy=-H*1.75;sfx2(520,780,.12)}}}
+    // checkpoints
+    CPS.forEach((c,i)=>{if(dist>=c&&lastCp<c){lastCp=c;cpEls[i].classList.add("on");sfx2(660,990,.15);say(["Bayrak!"])}});
+    // warnings: the next obstacle shows at the edge ~2 s ahead, its button glows ~1 s ahead;
+    // the first time each kind appears the game slows down and a hand points at the right button
+    const v=L.speed*speedMul*W,nx=things.find(t=>!t.pick&&!t.done&&!t.hit&&(t.x-dist)*W>-H*.1);
+    if(nx){const tt=(nx.x-dist)*W/v,btn=nx.low?jb:db,other=nx.low?db:jb;
+      if(tt<2.2&&tt>.05){if(warned!==nx){warned=nx;sfx2(nx.low?660:440,nx.low?880:330,.1)}warnEl.hidden=tt<.9;warnEl.firstChild.textContent=ICON[nx.kind];warnEl.lastChild.textContent=nx.low?"⬆️":"⬇️"}else warnEl.hidden=true;
+      btn.classList.toggle("hint",tt<1.1&&tt>-.2);other.classList.remove("hint");
+      if(!introduced.has(nx.kind)&&tt<1.2){introduced.add(nx.kind);teach=nx;tsTarget=.3;handEl.hidden=false;handEl.className="hand "+(nx.low?"atjump":"atduck");say([nx.low?"Zıpla!":"Eğil!"])}}
+    else{warnEl.hidden=true;jb.classList.remove("hint");db.classList.remove("hint")}
+    if(teach&&((teach.x-dist)*W<-H*.25||teach.hit)){teach=null;tsTarget=1;handEl.hidden=true}
+    const pb=playerBox(now);
+    for(const t of things){if(t.done)continue;const sx=(t.x-dist)*W+PX();if(sx<-W*.2){t.done=true;continue}if(sx>W*1.2)break;
+      if(t.pick){const py=GROUND()-H*.12-(t.arc>0?t.arc*H*.3:t.arc<0?-H*.02:0),s=H*.07;const box={x:sx-s/2,y:py-s/2,w:s,h:s};t.box=box;
+        if(overlap(pb,box)){t.done=true;const i=M.pick.indexOf(t.pick);got[i]++;pickEls[i].textContent=got[i];sfx2(880,1320,.08);
+          if(!said.has(i)&&now>nextName){said.add(i);nextName=now+1500;say([cap(t.pick.tr)+"!",{t:t.pick.en+"!",lang:"en-US"}])}}continue}
+      const b=obsBox(t,sx);t.box=b;
+      if(b.gap){if(pl.y===0&&pb.x+pb.w*.3>b.x&&pb.x+pb.w*.7<b.x+b.w&&!t.hit){t.hit=true;hit(now,"gap");pl.vy=-H*1.2;pl.y=-1}continue}
+      const ib={x:b.x+b.w*.12,y:b.y+b.h*.12,w:b.w*.76,h:b.h*.76};if(!t.hit&&overlap({x:pb.x+pb.w*.2,y:pb.y+pb.h*.15,w:pb.w*.6,h:pb.h*.75},ib)){t.hit=true;hit(now)}}
+    fillEl.style.width=Math.min(100,dist/total*100)+"%";
+    if(dist>=total&&!over){over=true;finish(true)}
+  }
+  function draw(now){
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    for(const l of bg){const w=l.c.width/dpr,off=((dist*W*l.k)%w+w)%w;ctx.drawImage(l.c,-off,0,w,H);ctx.drawImage(l.c,w-off,0,w,H)}
+    const G=GROUND();
+    if(M.id==="vadi"){ctx.fillStyle="#b8875a";ctx.fillRect(0,G,W,H-G);ctx.fillStyle="#6fae4a";ctx.fillRect(0,G-H*.012,W,H*.03);ctx.fillStyle="rgba(90,60,30,.25)";const o=(dist*W)%(H*.12);for(let i=-1;i<W/(H*.12)+1;i++)ctx.fillRect(i*H*.12-o,G+H*.08,H*.05,H*.012)}
+    else{ctx.fillStyle="#3a2c22";ctx.fillRect(0,G,W,H-G);const o=(dist*W)%(H*.09);ctx.fillStyle="#5a3c22";for(let i=-1;i<W/(H*.09)+1;i++)ctx.fillRect(i*H*.09-o,G+H*.005,H*.035,H*.03);ctx.fillStyle="#b9c0c8";ctx.fillRect(0,G-H*.008,W,H*.012)}
+    for(const t of things){if(t.done||!t.box)continue;const sx=(t.x-dist)*W+PX();if(sx<-W*.2)continue;if(sx>W*1.2)break;
+      if(t.pick){const b=t.box,bob=Math.sin(now/250+t.x*40)*H*.008;ctx.drawImage(es(t.pick.e),b.x,b.y+bob,b.w,b.h)}else drawObs(t,t.box,now)}
+    for(const c of CPS){const cx=(c-dist)*W+PX();if(cx>-H*.2&&cx<W*1.2){ctx.font=`${H*.12}px "Apple Color Emoji",sans-serif`;ctx.textBaseline="bottom";ctx.fillText("🚩",cx,G)}}
+    // bump: the vehicle wobbles, dust puffs out, stars circle his head
+    const bump=Math.max(0,1-(now-pl.hurtAt)/700);
+    ctx.save();if(bump>0){ctx.translate(PX(),G);ctx.rotate(Math.sin(now/40)*.08*bump);ctx.translate(-PX(),-G)}drawPlayer(now);ctx.restore();
+    fx=fx.filter(p=>now-p.t<600);for(const p of fx){const a=(now-p.t)/600;ctx.globalAlpha=1-a;ctx.fillStyle="#c9b89d";ctx.beginPath();ctx.arc(p.x+p.vx*a,p.y+p.vy*a+H*.3*a*a,H*.02*(1+a*2),0,7);ctx.fill()}ctx.globalAlpha=1;
+    const dz=now-pl.hurtAt;if(dz<1200){const hx=PX(),hy=GROUND()+pl.y-H*.33;for(let i=0;i<3;i++){const an=now/180+i*2.1;ctx.drawImage(es("⭐"),hx+Math.cos(an)*H*.07-H*.02,hy+Math.sin(an)*H*.02-H*.02,H*.04,H*.04)}}
+    if(pl.helmet){ctx.drawImage(es("⛑️"),PX()-H*.045,GROUND()+pl.y-H*.36,H*.08,H*.08)}
+    // finish flag
+    const flagX=(total-dist)*W+PX();if(flagX<W*1.2){ctx.font=`${H*.18}px "Apple Color Emoji",sans-serif`;ctx.textBaseline="bottom";ctx.fillText("🏁",flagX,G)}
+  }
+  function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(!over)update(dt,now);draw(now);if(!done)raf=requestAnimationFrame(frame)}
+  let done=false;raf=requestAnimationFrame(t=>{last=t;frame(t)});
+  onLeave=()=>{done=true;over=true;cancelAnimationFrame(raf);window.removeEventListener("resize",resize);save()};
+  window.__run={things,pl,get hearts(){return hearts},finish:ok=>finish(ok),get dist(){return dist},set dist(v){dist=v}}; // test hook
+  say([`${M.name}! ${cap(NUM_TR(L.n))}. bölüm!`,"Zıplamak için yukarı, eğilmek için aşağı düğmesine bas!"]);
+
+  function finish(ok){
+    done=true;cancelAnimationFrame(raf);
+    const frac=got.reduce((a,b)=>a+b,0)/Math.max(1,picksTotal.reduce((a,b)=>a+b,0)),stars=ok?(frac>=.8?3:frac>=.5?2:1):0;
+    if(ok){S.stars[li]=Math.max(S.stars[li]||0,stars);if(S.open===li&&li+1<RUN_LEVELS.length)S.open=li+1}save();
+    const next=ok&&RUN_LEVELS[li+1];
+    const counts=M.pick.map((p,i)=>`${NUM_TR(got[i])} ${p.tr}`).join(", ");
+    view(`<div class="screen result">
+      <div class="winrow">${kidImg(who,"cheer")}<div class="wincol">
+        <div class="stars">${[0,1,2].map(k=>`<span class="${k<stars?"":"off"}">⭐</span>`).join("")}</div>
+        <div class="newtoys">${M.pick.map((p,i)=>`${p.e} ${got[i]}`).join("&nbsp;&nbsp;")}</div></div></div>
+      <div class="row"><button class="btn" data-a="again" aria-label="Tekrar">🔁</button>${next?`<button class="btn nextmap" data-a="next" aria-label="Sonraki bölüm">${next.map.icon}➡️</button>`:""}<button class="btn" data-a="menu" aria-label="Bölümler">🗺️</button><button class="btn" data-a="home" aria-label="Ana ekran">🏠</button></div></div>`,
+    {again:()=>runGame(li),next:()=>runGame(li+1),menu:runMenu,home:()=>go("")});
+    if(ok){sfx("win");burst(app.querySelector(".stars"))}
+    say(["Bitti! Harikasın!",cap(counts)+" topladın!",...(next&&next.map!==M?[next.map.name+" haritası açıldı!"]:[])]);
+  }
+}
+
+start();
+if(ROUTE&&history.replaceState)try{history.replaceState({route:ROUTE},"")}catch(e){}
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
