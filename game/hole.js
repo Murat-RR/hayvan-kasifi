@@ -191,7 +191,9 @@ function holeGame(mapId,timed){
   const sc=corners.find(c=>c!==corners[0]&&!(Math.abs(c[0]-(1-corners[0][0]))<.01&&Math.abs(c[1]-(1-corners[0][1]))<.01));place(SIB,HOLE_W*sc[0],HOLE_H*sc[1]);
   map.items.filter(k=>!k.trex&&!k.rocket).sort((a,b)=>b.r-a.r).forEach(k=>{const n=k.n+(k.c.includes(mission.tag)?2:0);
     for(let i=0;i<n;i++){for(let t=0;t<40;t++){const x=k.r+20+Math.random()*(HOLE_W-2*k.r-40),y=k.r+20+Math.random()*(HOLE_H-2*k.r-40);if(free(x,y,k.r)){place(k,x,y);break}}}});
-  items.forEach(o=>sprite(o.k));
+  items.forEach(o=>{sprite(o.k);const c=o.k.c||[];if(o.k.rocket||o.k.trex||o.k.sibling)return;
+    if(c.includes("hayvan")&&o.r<120){const a=Math.random()*Math.PI*2,sp=55-o.r*.25;o.mv={kind:"walk",sp,turn:0};o.vx=Math.cos(a)*sp;o.vy=Math.sin(a)*sp*.6}
+    else if(c.includes("tasit")&&o.r>=40&&o.r<=80&&Math.random()<.6){const sp=70+Math.random()*30;o.mv={kind:"drive",sp};o.vx=(Math.random()<.5?-1:1)*sp;o.vy=0}});
 
   // --- state ---
   const hole={x:HOLE_W/2,y:HOLE_H/2,R:28,Rd:28,lx:0,ly:.4};
@@ -255,6 +257,12 @@ function holeGame(mapId,timed){
     const tx=vw>=HOLE_W?HOLE_W/2:Math.max(vw/2,Math.min(HOLE_W-vw/2,hole.x)),ty=vh>=HOLE_H?HOLE_H/2:Math.max(vh/2,Math.min(HOLE_H-vh/2,hole.y));
     camX+=(tx-camX)*Math.min(1,dt*8);camY+=(ty-camY)*Math.min(1,dt*8);
     const R=hole.R;
+    for(const o of items){if(!o.alive||!o.mv||o.teeter)continue;
+      if(o.mv.kind==="walk"){if(now>o.mv.turn){o.mv.turn=now+2000+Math.random()*2500;const a=Math.random()*Math.PI*2;o.vx=Math.cos(a)*o.mv.sp;o.vy=Math.sin(a)*o.mv.sp*.6}
+        // little ones run from a hole that could swallow them, but slower than the hole
+        const hd=Math.hypot(o.x-hole.x,o.y-hole.y);if(o.r<R*EAT&&o.r<30&&hd<R+140&&hd>1){o.x+=(o.x-hole.x)/hd*o.mv.sp*1.4*dt;o.y+=(o.y-hole.y)/hd*o.mv.sp*1.4*dt}}
+      o.x+=o.vx*dt;o.y+=o.vy*dt;
+      if(o.x<o.r||o.x>HOLE_W-o.r){o.vx=-o.vx;o.x=Math.max(o.r,Math.min(HOLE_W-o.r,o.x))}if(o.y<o.r||o.y>HOLE_H-o.r){o.vy=-o.vy;o.y=Math.max(o.r,Math.min(HOLE_H-o.r,o.y))}}
     for(const o of items){if(!o.alive)continue;const dx=o.x-hole.x,dy=o.y-hole.y;if(Math.abs(dx)>R+o.r||Math.abs(dy)>R+o.r)continue;
       const d=Math.hypot(dx,dy);
       if(o.r<R*EAT){if(d<R-o.r*.35){if(o.r<R*.55||(o.teeter&&now-o.teeter>280))swallow(o,now);else if(!o.teeter)o.teeter=now}else o.teeter=0;if(over)return}
@@ -284,6 +292,7 @@ function holeGame(mapId,timed){
       let x=o.x;if(now-o.wob<350)x+=Math.sin(now*.06)*o.r*.08*(1-(now-o.wob)/350);
       const s=o.r*2.3;
       if(o.teeter){const a=Math.atan2(hole.y-o.y,hole.x-o.x),k=Math.min(1,(now-o.teeter)/280);ctx.save();ctx.translate(x+Math.cos(a)*o.r*.25*k,o.y+Math.sin(a)*o.r*.25*k);ctx.rotate(Math.sin(now*.05)*.12*k+Math.cos(a)*.25*k);ctx.drawImage(sprite(o.k),-s/2,-s/2,s,s);ctx.restore();continue}
+      if(o.mv){const bob=o.mv.kind==="walk"?Math.abs(Math.sin(now/130+o.x))*o.r*.12:0;ctx.save();ctx.translate(x,o.y-bob);if(o.vx>0)ctx.scale(-1,1);ctx.drawImage(sprite(o.k),-s/2,-s/2,s,s);ctx.restore();continue}
       ctx.drawImage(sprite(o.k),x-s/2,o.y-s/2,s,s)}
     // hole dressed as the player's animal: fur and ears behind, the dark hole, the rim, a glowing ring (red under something too big)
     const hx=hole.x,hy=hole.y,Rd=hole.Rd,red=now-blockedAt<300,gp=Math.max(0,1-(now-gulpAt)/250);

@@ -144,6 +144,9 @@ body.dino .photo,body.dino .cue .frame,body.dino .opt{background:#fff}
 .cue canvas.shadow{width:100%;height:100%;object-fit:contain;display:block;background:var(--photo-bg);transition:filter .6s}
 .opt.gone{opacity:0!important;pointer-events:none;transition:opacity .4s}
 .opt.near{animation:glow .8s ease-in-out 3 alternate}
+.opt .rank{position:absolute;left:12px;top:10px;width:64px;height:64px;border-radius:50%;background:var(--ok);color:#fff;font-family:var(--font-display);font-weight:800;font-size:40px;display:grid;place-items:center;z-index:3;animation:popin .4s cubic-bezier(.3,1.8,.5,1) both}
+.opt.ranked{box-shadow:0 0 0 6px var(--ok),var(--shadow)}
+.opt.nope{animation:jelly .6s}
 /* game world hub, player choice */
 .pickkids{display:flex;gap:60px;justify-content:center;align-items:flex-end}
 .kidbtn{background:var(--card);border-radius:40px;padding:20px 34px 14px;display:flex;flex-direction:column;align-items:center;gap:6px}
@@ -176,6 +179,11 @@ body.dino .photo,body.dino .cue .frame,body.dino .opt{background:#fff}
 .nextmap{font-size:50px!important;background:var(--accent)!important}
 
 /* adventure road */
+.puzzle{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;width:clamp(120px,14vw,190px);aspect-ratio:1;flex:none;border-radius:16px;overflow:hidden;background:rgba(0,0,0,.08);padding:3px}
+.pz{display:block;background:rgba(255,255,255,.5);background-size:300% 300%;border-radius:4px}
+.pz:not(.on)::after{content:"?";display:grid;place-items:center;height:100%;font-family:var(--font-display);font-weight:800;color:rgba(0,0,0,.25);font-size:22px}
+.golds{font-size:56px;letter-spacing:10px}.golds .off{filter:grayscale(1);opacity:.3}
+
 .runprog .cp{position:absolute;top:-30px;font-size:30px;transform:translateX(-50%);filter:grayscale(1);opacity:.6}
 .runprog .cp.on{filter:none;opacity:1}
 .runbtn.hint{animation:glow .5s ease-in-out infinite alternate}
@@ -463,7 +471,7 @@ function round(w){
   const review=shuffle(L.filter(c=>seen.includes(c.id))).slice(0,teach.length?2:7);
   const qs=[];
   teach.forEach(c=>{qs.push({c,type:factType(c,true)});qs.push({c,type:rnd(["name","zoom",...(c.w==="d"&&shadowOk(c)?["shadow"]:[])])})});
-  review.forEach(c=>qs.push({c,type:rnd(["name","zoom","odd",factType(c),factType(c)])}));
+  review.forEach(c=>qs.push({c,type:rnd(["name","zoom","odd","order",factType(c),factType(c)])}));
   // spread: avoid same creature twice in a row
   let order=shuffle(qs);for(let k=1;k<order.length;k++){if(order[k].c===order[k-1].c){const j=order.findIndex((q,m)=>m>k&&q.c!==order[k].c&&(!order[m+1]||order[m+1].c!==q.c));if(j>0)[order[k],order[j]]=[order[j],order[k]]}}
   const P0=prof();R={w,teach,qs:order.filter(Boolean),i:0,score:0,res:[],n:P0.level>=2?4:3,streak:0,easyNext:false};
@@ -531,6 +539,11 @@ function makeQ(c,type,nOpt){
     case "act":return {c,type,prompt:`${N} ne zaman uyanık? Gece mi, gündüz mü?`,cue:{img:img(c)},opts:["gunduz","gece"].map(k=>({key:k,ic:ACT[k].i,lab:ACT[k].l})),ans:c.act,ok:S.act(c)};
     case "dino":return {c,type,prompt:`${N} bir dinozor mu?`,cue:{img:img(c)},opts:[{key:"y",ic:"👍",lab:"Evet"},{key:"n",ic:"👎",lab:"Hayır"}],ans:c.dino?"y":"n",ok:c.dino?`${N} bir dinozor.`:`${N} dinozor değil. ${c.fact.replace(/ ?Dinozor değildir!/,"")}`};
     case "odd":return oddQ(c,photoOpts)||makeQ(c,"name",n);
+    case "order":{const want=Math.max(3,Math.min(4,n)),pool=shuffle(WORLDS[c.w].list.filter(o=>o!==c)),list=[c];
+      for(const o of pool){if(list.length>=want)break;if(list.every(x=>x.size!==o.size))list.push(o)}
+      if(list.length<3)return makeQ(c,"size",n);
+      const seq=list.slice().sort((a,b)=>a.size-b.size||(a.kg||0)-(b.kg||0)).map(o=>o.id);
+      return {c,type,prompt:"Küçükten büyüğe sırala! Önce en küçüğüne dokun.",opts:photoOpts(list),ans:seq[0],seq,k:0,ok:"Doğru sıra!"}}
     case "shadow":return {c,type,prompt:"Bu gölge kimin?",cue:{img:img(c),shadow:true},opts:photoOpts([c,...similar(c,n-1)]),ans:c.id,ok:`Bu ${N}.`};
     case "size":{const o=others(c,1,x=>Math.abs(x.size-c.size)>=2)[0];if(!o)return makeQ(c,"diet");const big=o.size>c.size?o:c;
       return {c,type,prompt:`Hangisi daha büyük?`,opts:photoOpts([c,o]),ans:big.id,ok:`${sayName(big)} daha büyük.`}}
@@ -549,6 +562,14 @@ function quizStep(){
     <div class="quiz ${q.cue?"":"big"}">${cue}<div class="opts ${q.opts[0].img?"ph":""}">${q.opts.map(opt).join("")}</div></div></div>`,
   {home:confirmHome,again:ask,pick(v,el){
     if(done)return;
+    if(q.type==="order"){
+      if(el.classList.contains("ranked"))return;
+      if(v===q.seq[q.k]){q.k++;el.classList.add("ranked");el.insertAdjacentHTML("beforeend",`<span class="rank">${q.k}</span>`);sfx("ok");
+        if(q.k<q.seq.length){q.ans=q.seq[q.k];return say([q.k===q.seq.length-1?"Şimdi en büyüğü!":"Sonra hangisi?"])}
+        done=true;burst(el);if(tries===0){R.score++;R.streak++;if(R.streak>=3&&R.n<4)R.n=4}else R.streak=0;R.res[R.i]=tries===0?1:0;
+        return say([rnd(PRAISE),q.ok],()=>{R.i++;quizStep()})}
+      tries++;sfx("no");el.classList.add("nope");setTimeout(()=>el.classList.remove("nope"),600);R.streak=0;
+      return say([q.k?"Hmm, ondan daha küçüğü var!":"Hmm, daha küçüğü var!"])}
     if(v===q.ans){done=true;el.classList.add("right");sfx("ok");burst(el);
       const fr=app.querySelector(".cue img.zoom");if(fr)fr.style.transform="scale(1)";
       const sh=app.querySelector(".cue canvas.shadow");if(sh&&sh.dataset.src){const im2=new Image();im2.onload=()=>{const g=sh.getContext("2d");g.clearRect(0,0,sh.width,sh.height);g.drawImage(im2,0,0,sh.width,sh.height)};im2.src=sh.dataset.src}
@@ -633,7 +654,7 @@ function parent(){
 }
 // every line the game can say, for generating recorded clips
 function allLines(){
-  const L=new Set(["Biraz yardım edeyim. İki tane kaldı!","Bu gölge kimin?",...ODD_RULES.map(r=>r.prompt),"Merhaba kâşif! Hayvanlar mı, dinozorlar mı?","Ne oynamak istersin? Hayvanlar mı, dinozorlar mı?","Şimdi sorular! Hazır mısın?",
+  const L=new Set(["Doğru sıra!","Küçükten büyüğe sırala! Önce en küçüğüne dokun.","Sonra hangisi?","Şimdi en büyüğü!","Hmm, daha küçüğü var!","Hmm, ondan daha küçüğü var!","Biraz yardım edeyim. İki tane kaldı!","Bu gölge kimin?",...ODD_RULES.map(r=>r.prompt),"Merhaba kâşif! Hayvanlar mı, dinozorlar mı?","Ne oynamak istersin? Hayvanlar mı, dinozorlar mı?","Şimdi sorular! Hazır mısın?",
     "Albümün henüz boş. Oynadıkça kartlar burada birikecek!","Yakından bak! Bu kim?","Bu iskelet kimin?","Hangisi daha büyük?","Bir daha bak!",
     "Harikasın!","Süpersin!","Çok iyi!","Yeni kartlar albümüne eklendi!","Devam mı?",TEST_LINE,...PRAISE,...OOPS,...OOPS_PHOTO,
     ...Object.values(DIET).map(d=>qm(d.l)),...Object.values(HAB).map(d=>qm(d.l))]);
@@ -644,7 +665,7 @@ function allLines(){
     else{L.add(`${N} nerede yaşar?`);L.add(S.hab(c));if(c.act){L.add(`${N} ne zaman uyanık? Gece mi, gündüz mü?`);L.add(S.act(c))}}
   });
   if(typeof RUN_MAPS!=="undefined"){
-    ["Macera yolu!","Kask korudu!","Hoppala!","Aman!","Çekici geldi!","Bayraktan devam!","Baştan başlıyoruz!","Sana bir kask verdim!","Bayrak!","Zıpla!","Eğil!","Bu bölüm kilitli. Önce önceki bölümü bitir!","Zıplamak için yukarı, eğilmek için aşağı düğmesine bas!","Ups!","Bitti! Harikasın!","Kalpler bitti!","Bir daha deneyelim mi?","Hangi oyunu oynamak istersin? Bilgi yarışması mı, büyüyen delik mi, macera yolu mu?",
+    ["Macera yolu!","Altın parça!","Dost Ti Reks oyun oynamak istiyor! Kaç kaç!","Eyvah, kocaman bir kaya yuvarlanıyor! Hızlan!","Ti Reks yetişti ve seni yaladı! Hihi!","Kaya kenara yuvarlandı, kurtuldun!","Bir altın parça buldun! Yapbozuna eklendi!","İki altın parça buldun! Yapbozuna eklendi!","Üç altın parça buldun! Yapbozuna eklendi!","Kask korudu!","Hoppala!","Aman!","Çekici geldi!","Bayraktan devam!","Baştan başlıyoruz!","Sana bir kask verdim!","Bayrak!","Zıpla!","Eğil!","Bu bölüm kilitli. Önce önceki bölümü bitir!","Zıplamak için yukarı, eğilmek için aşağı düğmesine bas!","Ups!","Bitti! Harikasın!","Kalpler bitti!","Bir daha deneyelim mi?","Hangi oyunu oynamak istersin? Bilgi yarışması mı, büyüyen delik mi, macera yolu mu?",
      ...RUN_MAPS.flatMap(m=>[m.name+" haritası açıldı!",...m.pick.map(p=>cap(p.tr)+"!")]),...RUN_LEVELS.flatMap(L=>[`${L.map.name}! ${cap(NUM_TR(L.n))}. bölüm!`,`${L.map.name}, ${NUM_TR(L.n)}. bölüm seni bekliyor!`])].forEach(t=>L.add(t));
   }
   if(typeof HOLE_MAPS!=="undefined"){

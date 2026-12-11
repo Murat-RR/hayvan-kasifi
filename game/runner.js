@@ -15,11 +15,16 @@ const NUM_TR=n=>{const b=["","bir","iki","üç","dört","beş","altı","yedi","s
   if(n===0)return "sıfır";if(n>=100)return "yüz"+(n%100?" "+NUM_TR(n%100):"");return (o[Math.floor(n/10)]+" "+b[n%10]).trim()};
 const cap=s=>s[0].toLocaleUpperCase("tr")+s.slice(1);
 
-function runStats(){const P=prof();P.run=P.run||{open:0,stars:{}};return P.run}
+function runStats(){const P=prof();P.run=P.run||{open:0,stars:{}};P.run.gold=P.run.gold||{};return P.run}
+// each map's 9 golden pieces uncover a skeleton picture, tile by tile
+const RUN_PUZZLE={vadi:"trex",maden:"triceratops"};
+function puzzle(m){const S=runStats(),idx=RUN_LEVELS.map((L,i)=>L.map===m?i:-1).filter(i=>i>=0),src=`img/${RUN_PUZZLE[m.id]}_sk.jpg`;
+  let t="";idx.forEach((li,row)=>[0,1,2].forEach(g=>{const on=(S.gold[li]||[])[g];t+=`<i class="pz ${on?"on":""}" style="background-image:${on?`url(${src})`:"none"};background-position:${g*50}% ${row*50}%"></i>`}));
+  return `<div class="puzzle" aria-label="Altın parça yapbozu">${t}</div>`}
 function runMenu(){
   const S=runStats();
   view(`<div class="screen"><div class="bar">${homeBtn}${kidFace(who)}<div class="grow"></div>${sayBtn}</div>
-    <div class="runmaps">${RUN_MAPS.map(m=>`<div class="runmap run-${m.id}"><span class="rmicon">${m.icon}</span><div class="rlevels">
+    <div class="runmaps">${RUN_MAPS.map(m=>`<div class="runmap run-${m.id}"><span class="rmicon">${m.icon}</span>${puzzle(m)}<div class="rlevels">
       ${RUN_LEVELS.map((L,i)=>L.map!==m?"":`<button class="btn rlevel ${i>S.open?"locked":""}" data-a="lvl" data-v="${i}"><span class="rn">${i>S.open?"🔒":L.n}</span><span class="rs">${"⭐".repeat(S.stars[i]||0)}</span></button>`).join("")}
     </div></div>`).join("")}</div></div>`,
   {home:()=>go(""),again:ask,lvl(i){i=+i;if(i>S.open){sfx("no");return say(["Bu bölüm kilitli. Önce önceki bölümü bitir!"])}sfx("ok");runGame(i)}});
@@ -59,11 +64,16 @@ function runGame(li){
     for(let k=1;k<4;k++)if(rnd1()<.5)things.push({x:x+gapW*k/4,pick:M.pick[Math.floor(rnd1()*M.pick.length)],arc:0});
     x+=gapW;
   }
-  const picksTotal=M.pick.map(p=>things.filter(t=>t.pick===p).length),got=M.pick.map(()=>0);
+  const GOLD={e:M.id==="vadi"?"🦴":"💎",tr:"altın parça"};
+  [.25,.55,.85].forEach((f,gi)=>{const ob=things.filter(t=>!t.pick).reduce((a,t)=>Math.abs(t.x-total*f)<Math.abs(a.x-total*f)?t:a);
+    const gx=ob.x+(ob.low?0:.02);for(let i=things.length-1;i>=0;i--)if(things[i].pick&&Math.abs(things[i].x-gx)<.03)things.splice(i,1);
+    things.push({x:gx,pick:GOLD,gold:true,gi,arc:ob.low?1.05:-.2})});
+  things.sort((a,b)=>a.x-b.x);
+  const picksTotal=M.pick.map(p=>things.filter(t=>t.pick===p).length),got=M.pick.map(()=>0),goldGot=[false,false,false];
 
   // ---- player ----
   const pl={y:0,vy:0,duckUntil:0,hurtAt:-1e9,held:false,jumpBuf:0,helmet:false};
-  const CPS=[total/3,total*2/3];let lastCp=0,cpFails={},speedMul=1,ts=1,tsTarget=1,introduced=new Set(),teach=null,warned=null,fx=[];
+  const CPS=[total/3,total*2/3],CHASE=total-L.speed*11;let chasing=false;let lastCp=0,cpFails={},speedMul=1,ts=1,tsTarget=1,introduced=new Set(),teach=null,warned=null,fx=[];
   const ICON={rock:"🪨",log:"🪵",crate:"📦",stone:"🪨",gap:"🕳️",vine:"🌿",ptero:"🦅",beam:"🪵",bat:"🦇"};
   let hearts=3,dist=0,last=performance.now(),raf=0,over=false,nextName=0,said=new Set(),fallAt=0;
   const GROUND=()=>H*.8;
@@ -168,7 +178,8 @@ function runGame(li){
 
   function update(dt,now){
     ts+=(tsTarget-ts)*Math.min(1,dt*8);dt*=ts;
-    dist+=L.speed*speedMul*dt;
+    if(!chasing&&dist>=CHASE){chasing=true;sfx2(220,110,.5);say([M.id==="vadi"?"Dost Ti Reks oyun oynamak istiyor! Kaç kaç!":"Eyvah, kocaman bir kaya yuvarlanıyor! Hızlan!"])}
+    dist+=L.speed*speedMul*(chasing?1.12:1)*dt;
     // jump physics
     if(pl.y<0||pl.vy<0){pl.vy+=H*4.4*dt;pl.y+=pl.vy*dt;if(pl.y>=0){pl.y=0;pl.vy=0;if(now<pl.jumpBuf){pl.jumpBuf=0;pl.vy=-H*1.75;sfx2(520,780,.12)}}}
     // checkpoints
@@ -185,6 +196,7 @@ function runGame(li){
     const pb=playerBox(now);
     for(const t of things){if(t.done)continue;const sx=(t.x-dist)*W+PX();if(sx<-W*.2){t.done=true;continue}if(sx>W*1.2)break;
       if(t.pick){const py=GROUND()-H*.12-(t.arc>0?t.arc*H*.3:t.arc<0?-H*.02:0),s=H*.07;const box={x:sx-s/2,y:py-s/2,w:s,h:s};t.box=box;
+        if(overlap(pb,box)&&t.gold){t.done=true;goldGot[t.gi]=true;sfx2(990,1760,.25);say(["Altın parça!"]);continue}
         if(overlap(pb,box)){t.done=true;const i=M.pick.indexOf(t.pick);got[i]++;pickEls[i].textContent=got[i];sfx2(880,1320,.08);
           if(!said.has(i)&&now>nextName){said.add(i);nextName=now+1500;say([cap(t.pick.tr)+"!",{t:t.pick.en+"!",lang:"en-US"}])}}continue}
       const b=obsBox(t,sx);t.box=b;
@@ -200,7 +212,12 @@ function runGame(li){
     if(M.id==="vadi"){ctx.fillStyle="#b8875a";ctx.fillRect(0,G,W,H-G);ctx.fillStyle="#6fae4a";ctx.fillRect(0,G-H*.012,W,H*.03);ctx.fillStyle="rgba(90,60,30,.25)";const o=(dist*W)%(H*.12);for(let i=-1;i<W/(H*.12)+1;i++)ctx.fillRect(i*H*.12-o,G+H*.08,H*.05,H*.012)}
     else{ctx.fillStyle="#3a2c22";ctx.fillRect(0,G,W,H-G);const o=(dist*W)%(H*.09);ctx.fillStyle="#5a3c22";for(let i=-1;i<W/(H*.09)+1;i++)ctx.fillRect(i*H*.09-o,G+H*.005,H*.035,H*.03);ctx.fillStyle="#b9c0c8";ctx.fillRect(0,G-H*.008,W,H*.012)}
     for(const t of things){if(t.done||!t.box)continue;const sx=(t.x-dist)*W+PX();if(sx<-W*.2)continue;if(sx>W*1.2)break;
-      if(t.pick){const b=t.box,bob=Math.sin(now/250+t.x*40)*H*.008;ctx.drawImage(es(t.pick.e),b.x,b.y+bob,b.w,b.h)}else drawObs(t,t.box,now)}
+      if(t.pick){const b=t.box,bob=Math.sin(now/250+t.x*40)*H*.008;
+        if(t.gold){const cx=b.x+b.w/2,cy=b.y+b.h/2+bob,gl=ctx.createRadialGradient(cx,cy,0,cx,cy,b.w*1.3);gl.addColorStop(0,"rgba(255,215,60,.95)");gl.addColorStop(1,"rgba(255,215,60,0)");ctx.fillStyle=gl;ctx.beginPath();ctx.arc(cx,cy,b.w*1.3*(1+.1*Math.sin(now/150)),0,7);ctx.fill();ctx.drawImage(es(t.pick.e),b.x-b.w*.15,b.y+bob-b.h*.15,b.w*1.3,b.h*1.3)}
+        else ctx.drawImage(es(t.pick.e),b.x,b.y+bob,b.w,b.h)}else drawObs(t,t.box,now)}
+    if(chasing){const k=Math.min(1,(dist-CHASE)/(total-CHASE)),cx=PX()-W*.17+W*.1*k,G2=GROUND();
+      if(M.id==="vadi"){const sz=H*.42,st=Math.abs(Math.sin(now/110))*H*.02;ctx.save();ctx.translate(cx,G2-sz/2-st);ctx.scale(-1,1);ctx.drawImage(es("🦖"),-sz/2,-sz/2,sz,sz);ctx.restore()}
+      else{const r=H*.17,an=dist*W/r;ctx.save();ctx.translate(cx,G2-r);ctx.rotate(an);ctx.fillStyle="#857a70";ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();ctx.strokeStyle="#5d544c";ctx.lineWidth=H*.012;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(r*.2,0,r*(.3+i*.2),i,i+1.6);ctx.stroke()}ctx.restore()}}
     for(const c of CPS){const cx=(c-dist)*W+PX();if(cx>-H*.2&&cx<W*1.2){ctx.font=`${H*.12}px "Apple Color Emoji",sans-serif`;ctx.textBaseline="bottom";ctx.fillText("🚩",cx,G)}}
     // bump: the vehicle wobbles, dust puffs out, stars circle his head
     const bump=Math.max(0,1-(now-pl.hurtAt)/700);
@@ -220,16 +237,19 @@ function runGame(li){
   function finish(ok){
     done=true;cancelAnimationFrame(raf);
     const frac=got.reduce((a,b)=>a+b,0)/Math.max(1,picksTotal.reduce((a,b)=>a+b,0)),stars=ok?(frac>=.8?3:frac>=.5?2:1):0;
+    const gs=S.gold[li]=S.gold[li]||[false,false,false];goldGot.forEach((g,i)=>{if(g)gs[i]=true});
     if(ok){S.stars[li]=Math.max(S.stars[li]||0,stars);if(S.open===li&&li+1<RUN_LEVELS.length)S.open=li+1}save();
     const next=ok&&RUN_LEVELS[li+1];
     const counts=M.pick.map((p,i)=>`${NUM_TR(got[i])} ${p.tr}`).join(", ");
     view(`<div class="screen result">
       <div class="winrow">${kidImg(who,"cheer")}<div class="wincol">
         <div class="stars">${[0,1,2].map(k=>`<span class="${k<stars?"":"off"}">⭐</span>`).join("")}</div>
-        <div class="newtoys">${M.pick.map((p,i)=>`${p.e} ${got[i]}`).join("&nbsp;&nbsp;")}</div></div></div>
+        <div class="newtoys">${M.pick.map((p,i)=>`${p.e} ${got[i]}`).join("&nbsp;&nbsp;")}</div>
+        <div class="golds">${goldGot.map(g=>`<span class="${g?"":"off"}">${GOLD.e}</span>`).join("")}</div></div></div>
       <div class="row"><button class="btn" data-a="again" aria-label="Tekrar">🔁</button>${next?`<button class="btn nextmap" data-a="next" aria-label="Sonraki bölüm">${next.map.icon}➡️</button>`:""}<button class="btn" data-a="menu" aria-label="Bölümler">🗺️</button><button class="btn" data-a="home" aria-label="Ana ekran">🏠</button></div></div>`,
     {again:()=>runGame(li),next:()=>runGame(li+1),menu:runMenu,home:()=>go("")});
     if(ok){sfx("win");burst(app.querySelector(".stars"))}
-    say(["Bitti! Harikasın!",cap(counts)+" topladın!",...(next&&next.map!==M?[next.map.name+" haritası açıldı!"]:[])]);
+    const gn=goldGot.filter(Boolean).length;
+    say([M.id==="vadi"?"Ti Reks yetişti ve seni yaladı! Hihi!":"Kaya kenara yuvarlandı, kurtuldun!","Bitti! Harikasın!",...(gn?[`${cap(NUM_TR(gn))} altın parça buldun! Yapbozuna eklendi!`]:[]),cap(counts)+" topladın!",...(next&&next.map!==M?[next.map.name+" haritası açıldı!"]:[])]);
   }
 }
